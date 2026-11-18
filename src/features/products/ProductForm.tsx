@@ -23,6 +23,7 @@ import { invalidateProductThumb, useThumb } from '@/lib/thumbCache';
 import { generateInternalBarcode } from '@/lib/barcode';
 import { Icon } from '@/components/Icon';
 import { CameraScanner } from '@/components/CameraScanner';
+import { localizedName } from '@/i18n';
 import type { Category, CurrencyCode, Lang, ModifierGroup, Product, TaxCategory } from '@/db/types';
 
 const blank = (): Product => ({
@@ -289,7 +290,7 @@ export function ProductForm({
               <option value="">{t('products.noCategory')}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {localizedName(c, lang)}
                 </option>
               ))}
             </Select>
@@ -404,7 +405,7 @@ export function ProductForm({
                       )
                     }
                   >
-                    {g.name}
+                    {localizedName(g, lang)}
                   </button>
                 );
               })}

@@ -95,6 +95,7 @@ export interface User {
 export interface Category {
   id: ID;
   name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
   color: string;
   sort: number;
   active: boolean;
@@ -103,12 +104,14 @@ export interface Category {
 export interface ModifierOption {
   id: ID;
   name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
   priceDelta: number;
 }
 
 export interface ModifierGroup {
   id: ID;
   name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
   required: boolean;
   multiple: boolean;
   options: ModifierOption[];
@@ -159,6 +162,7 @@ export interface Customer {
   id: ID;
   code: string;
   name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
   phone: string;
   address: string;
   note: string;
@@ -188,6 +192,7 @@ export interface Supplier {
 export interface Area {
   id: ID;
   name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
   sort: number;
 }
 
@@ -195,6 +200,7 @@ export interface DiningTable {
   id: ID;
   areaId: ID;
   name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
   seats: number;
   sort: number;
 }

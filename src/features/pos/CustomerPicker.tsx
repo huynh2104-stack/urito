@@ -9,6 +9,7 @@ import { useApp, useMoney, useT } from '@/store/app';
 import { useCart } from '@/store/cart';
 import { toast } from '@/store/ui';
 import { normaliseCode, normaliseText } from '@/core/search';
+import { localizedName } from '@/i18n';
 import type { Customer } from '@/db/types';
 
 export function CustomerPickerModal({ onClose }: { onClose: () => void }) {
@@ -28,14 +29,17 @@ export function CustomerPickerModal({ onClose }: { onClose: () => void }) {
     const phoneQ = normaliseCode(search);
     const list = q
       ? customers.filter(
-          (c) => normaliseText(c.name).includes(q) || normaliseCode(c.phone).includes(phoneQ),
+          (c) =>
+            normaliseText(c.name).includes(q) ||
+            Object.values(c.i18n ?? {}).some((loc) => loc?.name && normaliseText(loc.name).includes(q)) ||
+            normaliseCode(c.phone).includes(phoneQ),
         )
       : customers;
     return list.sort((a, b) => b.orderCount - a.orderCount).slice(0, 60);
   }, [customers, search]);
 
   const choose = (customer: Customer | null) => {
-    useCart.getState().setCustomer(customer?.id ?? null, customer?.name ?? '', customer?.points ?? 0);
+    useCart.getState().setCustomer(customer?.id ?? null, customer ? localizedName(customer, lang) : '', customer?.points ?? 0);
     onClose();
   };
 
@@ -120,7 +124,7 @@ export function CustomerPickerModal({ onClose }: { onClose: () => void }) {
                   onClick={() => choose(c)}
                 >
                   <div className="grow">
-                    <div className="strong">{c.name}</div>
+                    <div className="strong">{localizedName(c, lang)}</div>
                     <div className="tiny dim">
                       {c.phone || c.code} · {t('cus.orderCount')}: {c.orderCount}
                     </div>

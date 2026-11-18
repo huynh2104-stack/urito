@@ -5,7 +5,8 @@ import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
 import { newId } from '@/core/id';
 import { formatDuration } from '@/core/date';
-import { useMoney, useT } from '@/store/app';
+import { localizedName } from '@/i18n';
+import { useApp, useMoney, useT } from '@/store/app';
 import { confirmDialog, toast } from '@/store/ui';
 import { navigate } from '@/router';
 import { useCart } from '@/store/cart';
@@ -47,6 +48,7 @@ async function persistTableMove(order: Order, target: DiningTable, existing: Ord
 export function TablesPage() {
   const t = useT();
   const money = useMoney();
+  const lang = useApp((s) => s.settings.lang);
   const now = useNow();
 
   const [areaId, setAreaId] = useState('all');
@@ -134,7 +136,7 @@ export function TablesPage() {
                 className={`chip ${areaId === a.id ? 'active' : ''}`}
                 onClick={() => setAreaId(a.id)}
               >
-                {a.name}
+                {localizedName(a, lang)}
               </button>
             ))}
           </div>
@@ -252,6 +254,7 @@ function TableManager({
   onClose: () => void;
 }) {
   const t = useT();
+  const lang = useApp((s) => s.settings.lang);
   const [areaName, setAreaName] = useState('');
   const [tableName, setTableName] = useState('');
   const [tableArea, setTableArea] = useState(areas[0]?.id ?? '');
@@ -267,7 +270,7 @@ function TableManager({
 
   const removeArea = async (area: Area) => {
     const ok = await confirmDialog({
-      title: t('common.confirmDelete', { name: area.name }),
+      title: t('common.confirmDelete', { name: localizedName(area, lang) }),
       message: t('common.cannotUndo'),
       confirmLabel: t('common.delete'),
       cancelLabel: t('common.cancel'),
@@ -331,7 +334,7 @@ function TableManager({
           <div className="row wrap gap-4">
             {areas.map((a) => (
               <span key={a.id} className="badge">
-                {a.name}
+                {localizedName(a, lang)}
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm btn-icon"
@@ -356,7 +359,7 @@ function TableManager({
               <Select value={tableArea} onChange={(e) => setTableArea(e.target.value)}>
                 {areas.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name}
+                    {localizedName(a, lang)}
                   </option>
                 ))}
               </Select>
@@ -380,7 +383,7 @@ function TableManager({
             tables.map((tb) => (
               <div key={tb.id} className="list-row">
                 <span className="grow strong">{tb.name}</span>
-                <span className="dim small">{areas.find((a) => a.id === tb.areaId)?.name}</span>
+                <span className="dim small">{localizedName(areas.find((a) => a.id === tb.areaId), lang)}</span>
                 <span className="dim small">
                   {tb.seats} {t('tab.seats')}
                 </span>

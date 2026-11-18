@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, Checkbox, Field, Input, Modal, Select } from '@/components/ui';
 import { formatDateTime } from '@/core/date';
 import { formatQty } from '@/core/money';
 import { orderTaxLinesForDisplay } from '@/core/tax';
 import { db } from '@/db/db';
+import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useApp, useCan, useMoney, useT } from '@/store/app';
 import { toast } from '@/store/ui';
 import { printDocument } from '@/print/PrintHost';
 import { localizeOrderForPrint, Receipt } from '@/print/Receipt';
 import { RyoshushoModal } from '@/print/Ryoshusho';
 import { refundAmountFor, refundOrder, voidOrder } from '@/services/orders';
-import type { Lang, Order, PayMethod } from '@/db/types';
-import type { TranslationKey } from '@/i18n';
+import type { Lang, ModifierOption, Order, PayMethod, Product } from '@/db/types';
+import { localizedName, type TranslationKey } from '@/i18n';
 
 const METHOD_KEY: Record<PayMethod, TranslationKey> = {
   cash: 'pay.cash',
@@ -46,6 +47,32 @@ export function OrderDetail({
   const [showRyoshu, setShowRyoshu] = useState(false);
   const [receiptLang, setReceiptLang] = useState<Lang>(() => lang);
 
+  const itemIdsKey = order.items.map((i) => i.productId).filter(Boolean).join(',');
+  const orderProducts = useLiveQuery(
+    async () => {
+      const ids = [...new Set(order.items.map((i) => i.productId).filter(Boolean))];
+      return ids.length ? (await db.products.bulkGet(ids)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : [];
+    },
+    [itemIdsKey],
+    [],
+  );
+  const modGroups = useLiveQuery(
+    async () => (order.items.some((i) => i.modifiers.length) ? db.modifierGroups.toArray() : []),
+    [order.id],
+    [],
+  );
+  const orderCustomer = useLiveQuery(
+    async () => (order.customerId ? db.customers.get(order.customerId) : undefined),
+    [order.customerId],
+    undefined,
+  );
+  const prodMap = useMemo(() => new Map(orderProducts.map((p) => [p.id, p])), [orderProducts]);
+  const modOptMap = useMemo(() => {
+    const map = new Map<string, ModifierOption>();
+    for (const g of modGroups) for (const o of g.options) map.set(o.id, o);
+    return map;
+  }, [modGroups]);
+
   const reload = async () => {
     const fresh = await db.orders.get(order.id);
     if (fresh) onChanged(fresh);
@@ -70,7 +97,7 @@ export function OrderDetail({
             {t('orders.cashier')}: <strong>{order.userName}</strong>
           </div>
           <div>
-            {t('common.customer')}: <strong>{order.customerName || t('pos.walkIn')}</strong>
+            {t('common.customer')}: <strong>{localizedName(orderCustomer, lang) || order.customerName || t('pos.walkIn')}</strong>
           </div>
           {order.tableName && (
             <div>
@@ -94,9 +121,11 @@ export function OrderDetail({
             {order.items.map((item) => (
               <tr key={item.id}>
                 <td>
-                  <div className="strong">{item.name}</div>
+                  <div className="strong">{localizedName(prodMap.get(item.productId), lang) || item.name}</div>
                   {item.modifiers.length > 0 && (
-                    <div className="tiny dim">{item.modifiers.map((m) => m.name).join(', ')}</div>
+                    <div className="tiny dim">
+                      {item.modifiers.map((m) => localizedName(modOptMap.get(m.id), lang) || m.name).join(', ')}
+                    </div>
                   )}
                   {item.note && <div className="tiny text-warn">* {item.note}</div>}
                   {item.refundedQty > 0 && (
@@ -222,6 +251,7 @@ export function OrderDetail({
       {showRefund && (
         <RefundModal
           order={order}
+          prodMap={prodMap}
           onClose={() => setShowRefund(false)}
           onDone={() => {
             setShowRefund(false);
@@ -258,10 +288,12 @@ function Row({
 
 function RefundModal({
   order,
+  prodMap,
   onClose,
   onDone,
 }: {
   order: Order;
+  prodMap: Map<string, Product>;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -325,7 +357,7 @@ function RefundModal({
           {lines.map(({ item, max }) => (
             <div key={item.id} className="row between gap-12">
               <div className="grow">
-                <div className="strong">{item.name}</div>
+                <div className="strong">{localizedName(prodMap.get(item.productId), lang) || item.name}</div>
                 <div className="tiny dim">
                   {t('common.qty')}: {formatQty(max, lang)} · {money(item.total)}
                 </div>

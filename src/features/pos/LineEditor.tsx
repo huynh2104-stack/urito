@@ -1,21 +1,26 @@
 import { useState } from 'react';
 import { Button, Field, Input, Modal, MoneyInput, NumberInput } from '@/components/ui';
-import { useMoney, useT } from '@/store/app';
+import { localizedName } from '@/i18n';
+import { useApp, useMoney, useT } from '@/store/app';
 import { useCart } from '@/store/cart';
-import type { DiscountType, ModifierGroup, ModifierOption, OrderItemModifier } from '@/db/types';
+import type { DiscountType, ModifierGroup, ModifierOption, OrderItemModifier, Product } from '@/db/types';
 
 export function LineEditorModal({
   lineId,
   modifierGroups,
+  products,
   onClose,
 }: {
   lineId: string;
   modifierGroups: ModifierGroup[];
+  products?: Product[];
   onClose: () => void;
 }) {
   const t = useT();
   const money = useMoney();
+  const lang = useApp((s) => s.settings.lang);
   const item = useCart((s) => s.items.find((i) => i.id === lineId));
+  const product = products?.find((p) => p.id === item?.productId);
 
   const [qty, setQty] = useState(item?.qty ?? 1);
   const [note, setNote] = useState(item?.note ?? '');
@@ -54,7 +59,7 @@ export function LineEditorModal({
     <Modal
       open
       onClose={onClose}
-      title={item.name}
+      title={localizedName(product, lang) || item.name}
       footer={
         <>
           <Button
@@ -88,7 +93,7 @@ export function LineEditorModal({
           <div className="col gap-12">
             {usedGroups.map((group) => (
               <div key={group.id}>
-                <div className="label mb-8">{group.name}</div>
+                <div className="label mb-8">{localizedName(group, lang)}</div>
                 <div className="row wrap gap-8">
                   {group.options.map((option) => (
                     <button
@@ -97,7 +102,7 @@ export function LineEditorModal({
                       className={`chip ${modifiers.some((m) => m.id === option.id) ? 'active' : ''}`}
                       onClick={() => toggle(group, option)}
                     >
-                      {option.name}
+                      {localizedName(option, lang)}
                       {option.priceDelta !== 0 && (
                         <span style={{ marginLeft: 6, opacity: 0.85 }}>
                           {option.priceDelta > 0 ? '+' : ''}

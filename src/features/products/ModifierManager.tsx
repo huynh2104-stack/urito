@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { Button, Checkbox, EmptyState, Field, Input, Modal, MoneyInput } from '@/components/ui';
 import { db } from '@/db/db';
 import { newId } from '@/core/id';
-import { useMoney, useT } from '@/store/app';
+import { localizedName } from '@/i18n';
+import { useApp, useMoney, useT } from '@/store/app';
 import { confirmDialog, toast } from '@/store/ui';
 import type { ModifierGroup, ModifierOption } from '@/db/types';
 
 export function ModifierManager({ groups }: { groups: ModifierGroup[] }) {
   const t = useT();
   const money = useMoney();
+  const lang = useApp((s) => s.settings.lang);
   const [editing, setEditing] = useState<ModifierGroup | 'new' | null>(null);
 
   const remove = async (group: ModifierGroup) => {
     const ok = await confirmDialog({
-      title: t('common.confirmDelete', { name: group.name }),
+      title: t('common.confirmDelete', { name: localizedName(group, lang) }),
       message: t('common.cannotUndo'),
       confirmLabel: t('common.delete'),
       cancelLabel: t('common.cancel'),
@@ -48,7 +50,7 @@ export function ModifierManager({ groups }: { groups: ModifierGroup[] }) {
             <div key={g.id} className="card">
               <div className="card-head">
                 <div className="row gap-8">
-                  <span className="card-title">{g.name}</span>
+                  <span className="card-title">{localizedName(g, lang)}</span>
                   {g.required && <span className="badge badge-warn">{t('common.required')}</span>}
                   {g.multiple && <span className="badge badge-info">{t('products.modifierMultiple')}</span>}
                 </div>
@@ -73,7 +75,7 @@ export function ModifierManager({ groups }: { groups: ModifierGroup[] }) {
                 <div className="row wrap gap-4">
                   {g.options.map((o) => (
                     <span key={o.id} className="badge">
-                      {o.name}
+                      {localizedName(o, lang)}
                       {o.priceDelta !== 0 ? ` ${o.priceDelta > 0 ? '+' : ''}${money(o.priceDelta)}` : ''}
                     </span>
                   ))}

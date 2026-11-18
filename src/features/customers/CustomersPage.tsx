@@ -20,6 +20,7 @@ import { formatDateTime } from '@/core/date';
 import { useApp, useMoney, useT } from '@/store/app';
 import { confirmDialog, toast } from '@/store/ui';
 import { normaliseCode, normaliseText } from '@/core/search';
+import { localizedName } from '@/i18n';
 import { downloadCsv, timestampedName } from '@/services/csv';
 import { formatAmount } from '@/core/money';
 import type { Customer, Order } from '@/db/types';
@@ -46,7 +47,10 @@ export function CustomersPage() {
     const phoneQ = normaliseCode(search);
     if (q) {
       list = list.filter(
-        (c) => normaliseText(c.name).includes(q) || normaliseCode(c.phone).includes(phoneQ),
+        (c) =>
+          normaliseText(c.name).includes(q) ||
+          Object.values(c.i18n ?? {}).some((loc) => loc?.name && normaliseText(loc.name).includes(q)) ||
+          normaliseCode(c.phone).includes(phoneQ),
       );
     }
     return list.sort((a, b) => b.totalSpent - a.totalSpent);
@@ -68,7 +72,7 @@ export function CustomersPage() {
       ],
       ...visible.map((c) => [
         c.code,
-        c.name,
+        localizedName(c, settings.lang),
         c.phone,
         c.address,
         c.points,
@@ -137,7 +141,7 @@ export function CustomersPage() {
                 {visible.map((c) => (
                   <tr key={c.id} className="clickable" onClick={() => setViewing(c)}>
                     <td>
-                      <div className="strong">{c.name}</div>
+                      <div className="strong">{localizedName(c, settings.lang)}</div>
                       <div className="tiny dim">{c.code}</div>
                     </td>
                     <td>{c.phone || '—'}</td>
@@ -216,7 +220,7 @@ function CustomerForm({
   const remove = async () => {
     if (!customer) return;
     const ok = await confirmDialog({
-      title: t('common.confirmDelete', { name: customer.name }),
+      title: t('common.confirmDelete', { name: localizedName(customer, useApp.getState().settings.lang) }),
       message: t('common.cannotUndo'),
       confirmLabel: t('common.delete'),
       cancelLabel: t('common.cancel'),
@@ -308,7 +312,7 @@ function CustomerDetail({ customer, onClose }: { customer: Customer; onClose: ()
   };
 
   return (
-    <Modal open onClose={onClose} size="lg" title={customer.name}>
+    <Modal open onClose={onClose} size="lg" title={localizedName(current ?? customer, lang)}>
       <div className="col gap-16">
         <div className="grid grid-4">
           <Stat label={t('cus.orderCount')} value={String(current?.orderCount ?? 0)} />

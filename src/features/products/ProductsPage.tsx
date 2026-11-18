@@ -5,6 +5,7 @@ import { ProductThumb } from '@/components/ProductThumb';
 import { db } from '@/db/db';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { formatQty } from '@/core/money';
+import { localizedName } from '@/i18n';
 import { useApp, useMoney, useT } from '@/store/app';
 import { confirmDialog, toast } from '@/store/ui';
 import { downloadCsv, timestampedName } from '@/services/csv';
@@ -36,7 +37,10 @@ export function ProductsPage() {
   const categories = useLiveQuery(async () => (await db.categories.toArray()).sort((a, b) => a.sort - b.sort), [], []);
   const modifierGroups = useLiveQuery(async () => db.modifierGroups.toArray(), [], []);
 
-  const catName = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
+  const catName = useMemo(
+    () => new Map(categories.map((c) => [c.id, localizedName(c, settings.lang)])),
+    [categories, settings.lang],
+  );
 
   const visible = useMemo(() => {
     let list = [...products].sort((a, b) => a.sort - b.sort || compareProductNames(a, b, settings.lang));
@@ -55,7 +59,7 @@ export function ProductsPage() {
     ]);
     const used = statUsed > 0 || openOrders.some((o) => o.items.some((i) => i.productId === product.id));
     const ok = await confirmDialog({
-      title: t('common.confirmDelete', { name: product.name }),
+      title: t('common.confirmDelete', { name: localizedName(product, settings.lang) }),
       message: used ? t('products.deleteWithOrders') : t('common.cannotUndo'),
       confirmLabel: t('common.delete'),
       cancelLabel: t('common.cancel'),
@@ -148,7 +152,7 @@ export function ProductsPage() {
                 <option value="all">{t('common.all')}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {localizedName(c, settings.lang)}
                   </option>
                 ))}
               </Select>
@@ -185,15 +189,16 @@ export function ProductsPage() {
                     {visible.map((p) => {
                       const margin = p.price > 0 ? ((p.price - p.cost) / p.price) * 100 : 0;
                       const low = p.trackStock && !p.isService && p.minStock > 0 && p.stock <= p.minStock;
+                      const dispName = localizedName(p, settings.lang);
                       return (
                         <tr key={p.id} className="clickable" onClick={() => setEditing(p)}>
                           <td style={{ width: 48 }}>
-                            <ProductThumb productId={p.id} imageRev={p.imageRev} name={p.name} color={p.color} image={p.image} size={36} />
+                            <ProductThumb productId={p.id} imageRev={p.imageRev} name={dispName} color={p.color} image={p.image} size={36} />
                           </td>
                           <td>
                             <div className="row gap-4">
                               
-                              <span className="strong">{p.name}</span>
+                              <span className="strong">{dispName}</span>
                               {!p.active && <span className="badge">{t('common.inactive')}</span>}
                             </div>
                             {(p.sku || p.barcode) && (

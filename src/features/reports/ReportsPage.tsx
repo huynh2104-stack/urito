@@ -10,6 +10,7 @@ import { useApp, useMoney, useT } from '@/store/app';
 import { downloadCsv, timestampedName } from '@/services/csv';
 import { growth } from '@/services/reports';
 import { ensureRollupsBuilt } from '@/services/rollups';
+import { localizedName } from '@/i18n';
 import {
   categoryStatsFromProductStats,
   channelStatsFromRollups,
@@ -113,8 +114,12 @@ export function ReportsPage() {
     [dayRows, range.from, range.to, settings.lang],
   );
   const byHour = useMemo(() => revenueByHourFromRollups(dayRows), [dayRows]);
+  const prodMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const top = useMemo(() => productStatsFromRollups(prodRows), [prodRows]);
-  const catNames = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
+  const catNames = useMemo(
+    () => new Map(categories.map((c) => [c.id, localizedName(c, settings.lang)])),
+    [categories, settings.lang],
+  );
   const byCategory = useMemo(() => categoryStatsFromProductStats(top, products), [top, products]);
   const byPayment = useMemo(() => paymentStatsFromRollups(dayRows), [dayRows]);
   const byEmployee = useMemo(() => employeeStatsFromRollups(dayRows), [dayRows]);
@@ -141,7 +146,7 @@ export function ReportsPage() {
       [],
       [t('rep.topProducts')],
       [t('common.name'), t('rep.quantitySold'), t('rep.revenue'), t('common.profit')],
-      ...top.map((p) => [p.name, p.qty, plain(p.revenue), plain(p.profit)]),
+      ...top.map((p) => [localizedName(prodMap.get(p.productId), settings.lang) || p.name, p.qty, plain(p.revenue), plain(p.profit)]),
       [],
       [t('rep.byDay')],
       [t('common.date'), t('rep.revenue'), t('rep.grossProfit')],
@@ -301,7 +306,7 @@ export function ReportsPage() {
                 {top.map((p, i) => (
                   <tr key={p.productId}>
                     <td className="dim">{i + 1}</td>
-                    <td className="strong">{p.name}</td>
+                    <td className="strong">{localizedName(prodMap.get(p.productId), settings.lang) || p.name}</td>
                     <td className="right num">{formatNumber(p.qty, settings.lang)}</td>
                     <td className="right num">{money(p.revenue)}</td>
                     <td className={`right num ${p.profit >= 0 ? 'text-success' : 'text-danger'}`}>

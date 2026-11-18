@@ -14,7 +14,7 @@ import { matchesProduct } from '@/core/search';
 import { formatCode, newId } from '@/core/id';
 import { navigate } from '@/router';
 import type { Product, Purchase, StockMoveType, StockMovement } from '@/db/types';
-import type { TranslationKey } from '@/i18n';
+import { localizedName, localizedUnit, type TranslationKey } from '@/i18n';
 
 const MOVE_LABEL: Record<StockMoveType, TranslationKey> = {
   in: 'inv.typeIn',
@@ -47,6 +47,7 @@ export function InventoryPage() {
   );
 
   const summary = useMemo(() => summariseStock(products), [products]);
+  const prodMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const user = useApp((s) => s.user);
 
     /** 在庫不足状態からワンクリックで下限在庫の2倍（未設定時は10）まで補充する発注書を作成する。 */
@@ -169,13 +170,15 @@ export function InventoryPage() {
                   <tbody>
                     {visible.map((p) => {
                       const low = p.minStock > 0 && p.stock <= p.minStock;
+                      const dispName = localizedName(p, lang);
+                      const dispUnit = localizedUnit(p, lang);
                       return (
                         <tr key={p.id}>
                           <td>
                             <div className="row gap-12">
-                              <ProductThumb productId={p.id} imageRev={p.imageRev} name={p.name} color={p.color} image={p.image} size={38} />
+                              <ProductThumb productId={p.id} imageRev={p.imageRev} name={dispName} color={p.color} image={p.image} size={38} />
                               <div>
-                                <div className="strong">{p.name}</div>
+                                <div className="strong">{dispName}</div>
                                 {p.sku && <div className="tiny dim">{p.sku}</div>}
                               </div>
                             </div>
@@ -184,7 +187,7 @@ export function InventoryPage() {
                             <span className={p.stock <= 0 ? 'text-danger strong' : low ? 'text-warn strong' : ''}>
                               {formatQty(p.stock, lang)}
                             </span>
-                            {p.unit ? <span className="dim"> {p.unit}</span> : null}
+                            {dispUnit ? <span className="dim"> {dispUnit}</span> : null}
                           </td>
                           <td className="right num dim">{p.minStock || '—'}</td>
                           <td className="right num dim">{money(p.cost)}</td>
@@ -225,7 +228,7 @@ export function InventoryPage() {
                   {movements.map((mv) => (
                     <tr key={mv.id}>
                       <td className="nowrap dim">{formatDateTime(mv.at, lang)}</td>
-                      <td className="strong">{mv.productName}</td>
+                      <td className="strong">{localizedName(prodMap.get(mv.productId), lang) || mv.productName}</td>
                       <td>
                         <span className="badge">{t(MOVE_LABEL[mv.type])}</span>
                       </td>
@@ -294,7 +297,7 @@ function StockAdjustModal({ product, onClose }: { product: Product; onClose: () 
       open
       onClose={onClose}
       size="sm"
-      title={product.name}
+      title={localizedName(product, lang)}
       footer={
         <>
           <Button onClick={onClose}>{t('common.cancel')}</Button>

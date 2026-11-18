@@ -3,10 +3,11 @@ import { Icon } from '@/components/Icon';
 import { isCommitEnter } from '@/components/ui';
 import { ProductThumb } from '@/components/ProductThumb';
 import { formatQty } from '@/core/money';
+import { localizedName } from '@/i18n';
 import { useApp, useMoney, useT } from '@/store/app';
 import { useCart } from '@/store/cart';
 import { useUI } from '@/store/ui';
-import type { OrderItem, Product } from '@/db/types';
+import type { ModifierOption, OrderItem, Product } from '@/db/types';
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const SWIPE_DELETE = 84;
@@ -52,11 +53,13 @@ function QtyInput({ item, setQty }: { item: OrderItem; setQty: (n: number) => vo
 export function CartLine({
   item,
   product,
+  modMap,
   held,
   onEdit,
 }: {
   item: OrderItem;
   product?: Product;
+  modMap?: Map<string, ModifierOption>;
     /** 保留伝票ですでに引当確保されている数量。 */
   held: number;
   onEdit: (lineId: string) => void;
@@ -64,6 +67,7 @@ export function CartLine({
   const t = useT();
   const money = useMoney();
   const lang = useApp((s) => s.settings.lang);
+  const lineName = localizedName(product, lang) || item.name;
   const [phase, setPhase] = useState<'idle' | 'leaving' | 'collapsing'>('idle');
   const [dx, setDx] = useState(0);
   const drag = useRef<{ x: number; y: number; active: boolean } | null>(null);
@@ -79,7 +83,7 @@ export function CartLine({
   const over = tracked && item.qty + others + held > product.stock;
   const setQty = (n: number) => {
     if (n > limit) {
-      useUI.getState().showStockAlert(t('pos.stockBlocked', { name: item.name, n: limit }));
+      useUI.getState().showStockAlert(t('pos.stockBlocked', { name: lineName, n: limit }));
       useCart.getState().setQty(item.id, Math.max(limit, 0.001));
     } else useCart.getState().setQty(item.id, n);
   };
@@ -146,11 +150,13 @@ export function CartLine({
           onPointerCancel={up}
         >
           <div className="cart-line-top">
-            <ProductThumb productId={product?.id} imageRev={product?.imageRev} name={item.name} color={product?.color} image={product?.image} size={40} />
+            <ProductThumb productId={product?.id} imageRev={product?.imageRev} name={lineName} color={product?.color} image={product?.image} size={40} />
             <button type="button" className="cart-line-name" onClick={() => onEdit(item.id)}>
-              {item.name}
+              {lineName}
               {item.modifiers.length > 0 && (
-                <div className="cart-line-mods">{item.modifiers.map((m) => m.name).join(', ')}</div>
+                <div className="cart-line-mods">
+                  {item.modifiers.map((m) => localizedName(modMap?.get(m.id), lang) || m.name).join(', ')}
+                </div>
               )}
               {item.note && <div className="cart-line-note">* {item.note}</div>}
             </button>

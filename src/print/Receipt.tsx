@@ -3,8 +3,8 @@ import { formatAmount, formatQty } from '@/core/money';
 import { effectiveTaxRateBp, orderTaxLinesForDisplay } from '@/core/tax';
 import { db } from '@/db/db';
 import { useApp } from '@/store/app';
-import type { Lang, Order, PayMethod } from '@/db/types';
-import { ensureLangDict, makeT, type TranslationKey } from '@/i18n';
+import type { Lang, ModifierOption, Order, PayMethod, Product } from '@/db/types';
+import { ensureLangDict, localizedName, localizedUnit, makeT, type TranslationKey } from '@/i18n';
 
 const METHOD_KEY: Record<PayMethod, TranslationKey> = {
   cash: 'pay.cash',
@@ -43,17 +43,28 @@ export function isReducedTaxItem(
 export async function localizeOrderForPrint(order: Order, targetLang: Lang): Promise<Order> {
   await ensureLangDict(targetLang);
   const ids = [...new Set(order.items.map((i) => i.productId).filter(Boolean))];
-  if (!ids.length) return order;
-  const prods = await db.products.bulkGet(ids);
-  const nameMap = new Map<string, string>();
-  prods.forEach((p) => {
-    const loc = p?.i18n?.[targetLang]?.name?.trim();
-    if (p && loc) nameMap.set(p.id, loc);
-  });
-  if (!nameMap.size) return order;
+  const [prods, modGroups] = await Promise.all([
+    ids.length ? db.products.bulkGet(ids) : Promise.resolve([]),
+    order.items.some((i) => i.modifiers.length) ? db.modifierGroups.toArray() : Promise.resolve([]),
+  ]);
+  const prodMap = new Map<string, Product>();
+  for (const p of prods) if (p) prodMap.set(p.id, p);
+  const modOptMap = new Map<string, ModifierOption>();
+  for (const g of modGroups) for (const o of g.options) modOptMap.set(o.id, o);
   return {
     ...order,
-    items: order.items.map((i) => ({ ...i, name: nameMap.get(i.productId) ?? i.name })),
+    items: order.items.map((i) => {
+      const p = prodMap.get(i.productId);
+      return {
+        ...i,
+        name: p ? localizedName(p, targetLang) : i.name,
+        unit: p ? localizedUnit(p, targetLang) : i.unit,
+        modifiers: i.modifiers.map((m) => ({
+          ...m,
+          name: modOptMap.get(m.id) ? localizedName(modOptMap.get(m.id), targetLang) : m.name,
+        })),
+      };
+    }),
   };
 }
 

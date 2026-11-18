@@ -49,6 +49,29 @@ export interface SeedOptions {
   loadImages?: boolean;
 }
 
+function toNameI18n(tr?: Partial<Record<Lang, string>>): Partial<Record<Lang, { name?: string }>> | undefined {
+  if (!tr) return undefined;
+  const out: Partial<Record<Lang, { name?: string }>> = {};
+  for (const l of ['ja', 'vi', 'en'] as const) {
+    if (tr[l]) out[l] = { name: tr[l] };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function toProductI18n(
+  names?: Partial<Record<Lang, string>>,
+  units?: Partial<Record<Lang, string>>,
+): Product['i18n'] {
+  if (!names && !units) return undefined;
+  const out: NonNullable<Product['i18n']> = {};
+  for (const l of ['ja', 'vi', 'en'] as const) {
+    const n = names?.[l];
+    const u = units?.[l];
+    if (n || u) out[l] = { ...(n ? { name: n } : {}), ...(u ? { unit: u } : {}) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** サンプルWebP画像をトランザクション外で先読みし、C-01のバイナリ格納形式で返す（失敗時はモノグラム表示）。 */
 async function preloadSampleImages(set: MarketSeedSet, enabled: boolean): Promise<Map<string, EncodedThumb>> {
   const map = new Map<string, EncodedThumb>();
@@ -123,6 +146,7 @@ export async function seedWorkspace(opts: SeedOptions): Promise<Settings> {
       const cats: Category[] = set.categories.map((name, i) => ({
         id: newId('c'),
         name,
+        i18n: toNameI18n(set.categoryI18n?.[i]),
         color: PALETTE[i % PALETTE.length],
         sort: i,
         active: true,
@@ -132,12 +156,14 @@ export async function seedWorkspace(opts: SeedOptions): Promise<Settings> {
       const mods: ModifierGroup[] = set.modifiers.map((m, i) => ({
         id: newId('m'),
         name: m.name,
+        i18n: toNameI18n(m.i18n),
         required: m.required,
         multiple: m.multiple,
         sort: i,
         options: m.options.map((o) => ({
           id: newId('o'),
           name: o.name,
+          i18n: toNameI18n(o.i18n),
           priceDelta: scaleCurrency(o.delta, set.baseCurrency, opts.currency),
         })),
       }));
@@ -167,6 +193,7 @@ export async function seedWorkspace(opts: SeedOptions): Promise<Settings> {
           barcode: p.barcode ?? '',
           name: p.name,
           kana: p.kana ?? '',
+          i18n: toProductI18n(p.i18n, p.unitI18n),
           categoryId: cats[p.cat]?.id ?? '',
           price: scaleCurrency(p.price, set.baseCurrency, opts.currency),
           cost: scaleCurrency(p.cost, set.baseCurrency, opts.currency),
@@ -191,7 +218,12 @@ export async function seedWorkspace(opts: SeedOptions): Promise<Settings> {
       if (imageRows.length) await db.productImages.bulkPut(imageRows);
 
       if (set.areas.length) {
-        const areas: Area[] = set.areas.map((name, i) => ({ id: newId('a'), name, sort: i }));
+        const areas: Area[] = set.areas.map((name, i) => ({
+          id: newId('a'),
+          name,
+          i18n: toNameI18n(set.areaI18n?.[i]),
+          sort: i,
+        }));
         await db.areas.bulkPut(areas);
         const tables: DiningTable[] = [];
         areas.forEach((area, ai) => {
@@ -213,6 +245,7 @@ export async function seedWorkspace(opts: SeedOptions): Promise<Settings> {
         id: newId('cu'),
         code: `${prefixes.customer}0001`,
         name: opts.lang === 'ja' ? '常連のお客様' : opts.lang === 'vi' ? 'Khách quen' : 'Regular customer',
+        i18n: { ja: { name: '常連のお客様' }, vi: { name: 'Khách quen' }, en: { name: 'Regular customer' } },
         phone: '',
         address: '',
         note: '',
@@ -230,6 +263,7 @@ export async function seedWorkspace(opts: SeedOptions): Promise<Settings> {
         id: newId('cu'),
         code: `${prefixes.customer}0002`,
         name: opts.lang === 'ja' ? '田中 美咲' : opts.lang === 'vi' ? 'Chị Minh' : 'Alex Taylor',
+        i18n: { ja: { name: '田中 美咲' }, vi: { name: 'Chị Minh' }, en: { name: 'Alex Taylor' } },
         phone: opts.lang === 'ja' ? '090-1234-5678' : opts.lang === 'vi' ? '0901234567' : '555-0102',
         address: '',
         note: opts.lang === 'ja' ? '月末締め掛売対象' : '',

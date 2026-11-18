@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Button, EmptyState, Modal } from '@/components/ui';
 import { db } from '@/db/db';
 import { useLiveQuery } from '@/lib/useLiveQuery';
-import { useT } from '@/store/app';
+import { localizedName } from '@/i18n';
+import { useApp, useT } from '@/store/app';
 import { useCart } from '@/store/cart';
 import { navigate } from '@/router';
 import { sortTables } from '@/features/tables/TablesPage';
@@ -10,6 +11,7 @@ import type { DiningTable, Order } from '@/db/types';
 
 export function TablePickerModal({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const lang = useApp((s) => s.settings.lang);
   const cart = useCart();
   const [areaId, setAreaId] = useState<string>('all');
 
@@ -82,7 +84,7 @@ export function TablePickerModal({ onClose }: { onClose: () => void }) {
                 className={`chip ${areaId === a.id ? 'active' : ''}`}
                 onClick={() => setAreaId(a.id)}
               >
-                {a.name}
+                {localizedName(a, lang)}
               </button>
             ))}
           </div>

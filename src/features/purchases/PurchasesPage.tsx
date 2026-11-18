@@ -22,6 +22,7 @@ import { useApp, useMoney, useT } from '@/store/app';
 import { confirmDialog, toast } from '@/store/ui';
 import { receivePurchase } from '@/services/purchases';
 import { matchesProduct } from '@/core/search';
+import { localizedName } from '@/i18n';
 import type { Product, Purchase, PurchaseItem, Supplier } from '@/db/types';
 
 export function PurchasesPage() {
@@ -144,6 +145,7 @@ function PurchaseForm({
   const [busy, setBusy] = useState(false);
 
   const subtotal = items.reduce((s, i) => s + i.total, 0);
+  const prodMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
   const matches = useMemo(() => {
     if (!search.trim()) return [];
@@ -286,7 +288,7 @@ function PurchaseForm({
                     style={{ background: 'none', border: 0, textAlign: 'left' }}
                     onClick={() => addItem(p)}
                   >
-                    <span className="grow">{p.name}</span>
+                    <span className="grow">{localizedName(p, lang)}</span>
                     <span className="dim small">{money(p.cost)}</span>
                   </button>
                 ))}
@@ -316,7 +318,7 @@ function PurchaseForm({
               <tbody>
                 {items.map((item, i) => (
                   <tr key={item.productId}>
-                    <td className="strong">{item.name}</td>
+                    <td className="strong">{localizedName(prodMap.get(item.productId), lang) || item.name}</td>
                     <td className="right">
                       {readOnly ? (
                         <span className="num">{item.qty}</span>

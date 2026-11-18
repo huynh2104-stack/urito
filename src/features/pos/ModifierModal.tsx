@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Field, Input, Modal } from '@/components/ui';
-import { useMoney, useT } from '@/store/app';
+import { localizedName } from '@/i18n';
+import { useApp, useMoney, useT } from '@/store/app';
 import { unitPriceOf } from '@/core/cart';
 import type { ModifierGroup, ModifierOption, OrderItemModifier, Product } from '@/db/types';
 
@@ -19,6 +20,7 @@ export function ModifierModal({
 }) {
   const t = useT();
   const money = useMoney();
+  const lang = useApp((s) => s.settings.lang);
 
   const [picked, setPicked] = useState<Record<string, string[]>>(() => {
     const chosen = initial?.modifiers ?? [];
@@ -65,7 +67,7 @@ export function ModifierModal({
     <Modal
       open
       onClose={onClose}
-      title={product.name}
+      title={localizedName(product, lang)}
       footer={
         <>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
@@ -83,7 +85,7 @@ export function ModifierModal({
         {groups.map((group) => (
           <div key={group.id}>
             <div className="row between mb-8">
-              <span className="label">{group.name}</span>
+              <span className="label">{localizedName(group, lang)}</span>
               {group.required && <span className="badge badge-warn">{t('common.required')}</span>}
             </div>
             <div className="row wrap gap-8">
@@ -96,7 +98,7 @@ export function ModifierModal({
                     className={`chip ${active ? 'active' : ''}`}
                     onClick={() => toggle(group, option)}
                   >
-                    {option.name}
+                    {localizedName(option, lang)}
                     {option.priceDelta !== 0 && (
                       <span style={{ marginLeft: 6, opacity: 0.85 }}>
                         {option.priceDelta > 0 ? '+' : ''}

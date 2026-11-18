@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent,
 import { Button, EmptyState, SearchInput, isCommitEnter } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { monogram, tint } from '@/components/ProductThumb';
+import { localizedName } from '@/i18n';
 import { useThumb } from '@/lib/thumbCache';
 import { ViewMenu } from './ViewMenu';
 import type { PosView } from './viewOptions';
@@ -134,7 +135,7 @@ export function ProductGrid({
             onClick={() => onCategory(c.id)}
           >
             <span className="color-dot" style={{ background: c.color }} />
-            {c.name}
+            {localizedName(c, lang)}
           </button>
         ))}
       </div>
@@ -206,6 +207,7 @@ const ProductTile = memo(function ProductTile({
     </span>
   );
   const badge = inCart > 0 && <span className="prod-incart">{formatQty(inCart, lang)}</span>;
+  const displayName = localizedName(p, lang);
 
   if (!withImage) {
     return (
@@ -217,12 +219,12 @@ const ProductTile = memo(function ProductTile({
       >
         <span className="prod-tag-top">
           <span className="prod-mono" style={tint(p.color)}>
-            {monogram(p.name)}
+            {monogram(displayName)}
           </span>
           {p.favorite && <span className="prod-tag-fav">★</span>}
           {stock}
         </span>
-        <span className="prod-name">{p.name}</span>
+        <span className="prod-name">{displayName}</span>
         {p.sku && <span className="prod-sku">{p.sku}</span>}
         <span className="prod-price">
           {priceText}
@@ -249,13 +251,13 @@ const ProductTile = memo(function ProductTile({
         {thumbSrc ? (
           <img src={thumbSrc} alt="" loading="lazy" decoding="async" />
         ) : (
-          <span className="prod-initial">{monogram(p.name)}</span>
+          <span className="prod-initial">{monogram(displayName)}</span>
         )}
         {stock}
         {p.favorite && <span className="prod-fav">★</span>}
       </span>
       <span className="prod-info">
-        <span className="prod-name">{p.name}</span>
+        <span className="prod-name">{displayName}</span>
         {p.sku && <span className="prod-sku">{p.sku}</span>}
         <span className="prod-price">
           {priceText}

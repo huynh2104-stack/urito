@@ -10,6 +10,7 @@ import { navigate } from '@/router';
 import { toast } from '@/store/ui';
 import { printDocument } from '@/print/PrintHost';
 import { compareProductNames, matchesProduct } from '@/core/search';
+import { localizedName } from '@/i18n';
 import type { Product } from '@/db/types';
 
 type LabelSize = 'roll-50x30' | 'roll-40x25' | 'a4-65';
@@ -71,7 +72,7 @@ export function LabelsPage() {
         {labels.map((p, i) => (
           <div key={i} className="bc-label" style={{ width: spec.w, height: spec.h }}>
             {showShop && <div className="bc-label-shop">{shopName}</div>}
-            <div className="bc-label-name">{p.name}</div>
+            <div className="bc-label-name">{localizedName(p, lang)}</div>
             {showPrice && <div className="bc-label-price">{money(p.price)}</div>}
             {p.barcode ? <Barcode value={p.barcode} height={30} /> : <div className="bc-label-code">{p.sku}</div>}
           </div>
@@ -106,11 +107,13 @@ export function LabelsPage() {
             <EmptyState icon="barcode" title={t('products.noProducts')} />
           ) : (
             <div style={{ maxHeight: '62vh', overflowY: 'auto' }}>
-              {visible.map((p) => (
+              {visible.map((p) => {
+                const dispName = localizedName(p, lang);
+                return (
                 <div key={p.id} className="list-row">
-                  <ProductThumb productId={p.id} imageRev={p.imageRev} name={p.name} color={p.color} image={p.image} size={36} />
+                  <ProductThumb productId={p.id} imageRev={p.imageRev} name={dispName} color={p.color} image={p.image} size={36} />
                   <div className="grow">
-                    <div className="strong truncate">{p.name}</div>
+                    <div className="strong truncate">{dispName}</div>
                     <div className="tiny dim mono">{p.barcode || t('label.noBarcode')}</div>
                   </div>
                   <span className="num small">{money(p.price)}</span>
@@ -122,7 +125,8 @@ export function LabelsPage() {
                     />
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -153,7 +157,7 @@ export function LabelsPage() {
             {chosen[0] ? (
               <div className="bc-label bc-label-preview" style={{ width: SIZES[size].w, height: SIZES[size].h }}>
                 {showShop && <div className="bc-label-shop">{shopName}</div>}
-                <div className="bc-label-name">{chosen[0].name}</div>
+                <div className="bc-label-name">{localizedName(chosen[0], lang)}</div>
                 {showPrice && <div className="bc-label-price">{money(chosen[0].price)}</div>}
                 {chosen[0].barcode ? (
                   <Barcode value={chosen[0].barcode} height={30} />

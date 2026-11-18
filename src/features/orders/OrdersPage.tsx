@@ -22,7 +22,7 @@ import {
 import { toast } from '@/store/ui';
 import { RANGE_PRESETS, RangePicker } from '@/features/reports/RangePicker';
 import type { Order, OrderStatus, Product } from '@/db/types';
-import type { TranslationKey } from '@/i18n';
+import { localizedName, type TranslationKey } from '@/i18n';
 
 const STATUS_LABEL: Record<OrderStatus, TranslationKey> = {
   paid: 'orders.statusPaid',
@@ -42,6 +42,7 @@ export function OrdersPage() {
   const t = useT();
   const money = useMoney();
   const settings = useApp((s) => s.settings);
+  const lang = settings.lang;
   const user = useApp((s) => s.user);
   const canSeeAll = useCan('viewAllOrders');
   const route = useRoute();
@@ -82,6 +83,7 @@ export function OrdersPage() {
     [] as PendingEcMapping[],
   );
   const products = useLiveQuery(() => db.products.orderBy('name').toArray(), [], [] as Product[]);
+  const prodMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const [bindChoices, setBindChoices] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!openId) return;
@@ -102,11 +104,11 @@ export function OrdersPage() {
           o.code.toLowerCase().includes(q) ||
           o.customerName.toLowerCase().includes(q) ||
           o.tableName.toLowerCase().includes(q) ||
-          o.items.some((i) => i.name.toLowerCase().includes(q)),
+          o.items.some((i) => (localizedName(prodMap.get(i.productId), lang) || i.name).toLowerCase().includes(q)),
       );
     }
     return list;
-  }, [orders, status, search, canSeeAll, user]);
+  }, [orders, status, search, canSeeAll, user, prodMap, lang]);
 
   const PAGE_SIZE = 100;
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -208,7 +210,7 @@ export function OrdersPage() {
                     <option value="">{t('orders.ecBindProduct')}</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name}
+                        {localizedName(p, lang)}
                         {p.sku ? ` (${p.sku})` : ''}
                       </option>
                     ))}
@@ -222,7 +224,7 @@ export function OrdersPage() {
                       if (!prod) return;
                       void resolvePendingEcMapping(item.id, prod.id, user).then(() => {
                         toast.success(
-                          t('orders.ecBoundDone', { sku: item.sku || item.name, product: prod.name }),
+                          t('orders.ecBoundDone', { sku: item.sku || item.name, product: localizedName(prod, lang) }),
                         );
                       });
                     }}

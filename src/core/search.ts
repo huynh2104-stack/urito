@@ -1,4 +1,5 @@
 import type { Lang, Product } from '@/db/types';
+import { localizedName } from '@/i18n';
 
 const VN_TONE_RE = /[\u0300-\u036f]/g;
 const KATA_RE = /[\u30a1-\u30f6]/g;
@@ -54,11 +55,11 @@ function getCollator(lang: Lang): Intl.Collator {
   return hit;
 }
 
-/** D-05: 日本語表示時はよみがな（kana）優先・五十音順で並べ替える。 */
+/** D-05: 日本語表示時はよみがな（kana）優先・五十音順、多言語時は選択言語名で並べ替える。 */
 export function compareProductNames(a: Product, b: Product, lang: Lang): number {
   const col = getCollator(lang);
-  const ka = lang === 'ja' ? a.kana?.trim() || a.name : a.name;
-  const kb = lang === 'ja' ? b.kana?.trim() || b.name : b.name;
+  const ka = lang === 'ja' ? a.kana?.trim() || localizedName(a, lang) : localizedName(a, lang);
+  const kb = lang === 'ja' ? b.kana?.trim() || localizedName(b, lang) : localizedName(b, lang);
   return col.compare(ka, kb);
 }
 

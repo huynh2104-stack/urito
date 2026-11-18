@@ -1,8 +1,14 @@
 import 'fake-indexeddb/auto';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { computeTotals } from '@/core/cart';
+import { localizedName, localizedUnit } from '@/i18n';
 import { db } from '../db';
 import { ean13CheckDigit } from '@/lib/barcode';
+import { EN_CATALOG } from './en';
+import { JA_CATALOG } from './ja';
+import { VI_CATALOG } from './vi';
 import { seedWorkspace } from './index';
 
 describe('日本市場向けサンプルデータ(うりと商店・喫茶・食堂)のシード検証 (D-06)', () => {
@@ -103,5 +109,76 @@ describe('日本市場向けサンプルデータ(うりと商店・喫茶・食
     const setMeal = products.find((p) => p.name.includes('生姜焼き'));
     expect(beer?.taxCategory).toBe('standard');
     expect(setMeal?.taxCategory).toBe('reduced');
+  });
+});
+
+describe('多言語カタログ・サンプル画像検証', () => {
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((t) => t.clear()));
+  });
+
+  it('全カタログ（JA・VI・EN × 3業態）のサンプル画像ファイルが public 配下に実在し、商品画像が割り当てられている', () => {
+    const publicDir = join(process.cwd(), 'public');
+    const catalogs = [
+      { lang: 'ja', cat: JA_CATALOG },
+      { lang: 'vi', cat: VI_CATALOG },
+      { lang: 'en', cat: EN_CATALOG },
+    ] as const;
+
+    for (const { lang, cat } of catalogs) {
+      for (const bt of ['retail', 'cafe', 'restaurant'] as const) {
+        const set = cat[bt];
+        const withImg = set.products.filter((p) => Boolean(p.image));
+        expect(withImg.length, `${lang}/${bt} should have sample images`).toBeGreaterThan(0);
+        for (const p of withImg) {
+          const rel = p.image!.replace(/^\.\//, '');
+          expect(existsSync(join(publicDir, rel)), `Missing image: ${rel}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('シードした商品・カテゴリ・オプションは UI言語切替 (ja/vi/en) に応じて動的に翻訳名を返す', async () => {
+    await seedWorkspace({
+      businessType: 'cafe',
+      lang: 'vi',
+      currency: 'VND',
+      shopName: 'Urito Cafe',
+      ownerName: 'Chủ quán',
+      withSampleData: true,
+      withSampleHistory: false,
+      loadImages: false,
+    });
+
+    const products = await db.products.toArray();
+    const categories = await db.categories.toArray();
+    const groups = await db.modifierGroups.toArray();
+
+    expect(products.every((p) => p.i18n?.ja?.name && p.i18n?.vi?.name && p.i18n?.en?.name)).toBe(true);
+    expect(categories.every((c) => c.i18n?.ja?.name && c.i18n?.vi?.name && c.i18n?.en?.name)).toBe(true);
+    expect(groups.every((g) => g.i18n?.ja?.name && g.i18n?.vi?.name && g.i18n?.en?.name)).toBe(true);
+
+    const blackCoffee = products.find((p) => p.name === 'Cà phê đen')!;
+    expect(localizedName(blackCoffee, 'vi')).toBe('Cà phê đen');
+    expect(localizedName(blackCoffee, 'ja')).toBe('ブラックコーヒー');
+    expect(localizedName(blackCoffee, 'en')).toBe('Black Coffee');
+
+    await Promise.all(db.tables.map((t) => t.clear()));
+    await seedWorkspace({
+      businessType: 'retail',
+      lang: 'ja',
+      currency: 'JPY',
+      shopName: 'うりと商店',
+      ownerName: '店主',
+      withSampleData: true,
+      withSampleHistory: false,
+      loadImages: false,
+    });
+    const water = (await db.products.toArray()).find((p) => p.name.includes('ミネラルウォーター'))!;
+    expect(localizedName(water, 'ja')).toBe('ミネラルウォーター 500ml');
+    expect(localizedName(water, 'vi')).toBe('Nước khoáng 500ml');
+    expect(localizedName(water, 'en')).toBe('Mineral Water 500ml');
+    expect(localizedUnit(water, 'vi')).toBe('chai');
+    expect(localizedUnit(water, 'en')).toBe('btl');
   });
 });

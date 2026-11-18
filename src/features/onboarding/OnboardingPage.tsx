@@ -35,9 +35,16 @@ export function OnboardingPage() {
   const [withHistory, setWithHistory] = useState(true);
   const [busy, setBusy] = useState(false);
 
+  const DEFAULT_CURRENCY_BY_LANG: Record<Lang, CurrencyCode> = {
+    ja: 'JPY',
+    vi: 'VND',
+    en: 'USD',
+  };
+
   const setLang = (next: Lang) => {
-    void updateSettings({ lang: next, currency: next === 'ja' ? 'JPY' : currency });
-    if (next === 'ja') setCurrency('JPY');
+    const suggested = DEFAULT_CURRENCY_BY_LANG[next];
+    setCurrency(suggested);
+    void updateSettings({ lang: next, currency: suggested });
   };
 
   const finish = async () => {

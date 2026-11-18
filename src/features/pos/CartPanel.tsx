@@ -9,7 +9,7 @@ import { formatTime } from '@/core/date';
 import { useApp, useMoney, useT } from '@/store/app';
 import { useCart } from '@/store/cart';
 import type { Totals } from '@/core/cart';
-import type { OrderType, Product } from '@/db/types';
+import type { ModifierGroup, ModifierOption, OrderType, Product } from '@/db/types';
 import type { TranslationKey } from '@/i18n';
 
 const TYPE_LABEL: Record<OrderType, TranslationKey> = {
@@ -31,6 +31,7 @@ export function CartPanel({
   onDiscount,
   onPickTable,
   products,
+  modifierGroups,
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,6 +44,7 @@ export function CartPanel({
   onDiscount: () => void;
   onPickTable: () => void;
   products: Product[];
+  modifierGroups?: ModifierGroup[];
 }) {
   const t = useT();
   const money = useMoney();
@@ -54,6 +56,13 @@ export function CartPanel({
   const reserved = useReserved();
   const now = useNow();
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const modOptionMap = useMemo(() => {
+    const map = new Map<string, ModifierOption>();
+    for (const g of modifierGroups ?? []) {
+      for (const o of g.options) map.set(o.id, o);
+    }
+    return map;
+  }, [modifierGroups]);
 
   const types: OrderType[] = isFood ? ['dine_in', 'takeaway', 'delivery'] : ['retail', 'delivery'];
 
@@ -128,7 +137,14 @@ export function CartPanel({
           </div>
         ) : (
           cart.items.map((item) => (
-            <CartLine key={item.id} item={item} product={productById.get(item.productId)} held={reserved.get(item.productId) ?? 0} onEdit={onEditLine} />
+            <CartLine
+              key={item.id}
+              item={item}
+              product={productById.get(item.productId)}
+              modMap={modOptionMap}
+              held={reserved.get(item.productId) ?? 0}
+              onEdit={onEditLine}
+            />
           ))
         )}
       </div>

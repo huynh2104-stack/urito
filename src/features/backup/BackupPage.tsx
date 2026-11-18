@@ -14,6 +14,7 @@ import { useApp, useT } from '@/store/app';
 import { toast } from '@/store/ui';
 import { downloadCsv, timestampedName } from '@/services/csv';
 import { downloadDiagnosticLog } from '@/lib/errorLog';
+import { localizedName } from '@/i18n';
 import { rebuildRollups } from '@/services/rollups';
 import {
   BackupValidationError,
@@ -197,11 +198,11 @@ export function BackupPage() {
 
   const exportProducts = async () => {
     const [products, categories] = await Promise.all([db.products.toArray(), db.categories.toArray()]);
-    const names = new Map(categories.map((c) => [c.id, c.name]));
+    const names = new Map(categories.map((c) => [c.id, localizedName(c, settings.lang)]));
     downloadCsv(timestampedName('urito-products'), [
       ['name', 'price', 'cost', 'category', 'sku', 'barcode', 'stock'],
       ...products.map((p) => [
-        p.name,
+        localizedName(p, settings.lang),
         formatAmount(p.price, settings.currency, 'en'),
         formatAmount(p.cost, settings.currency, 'en'),
         names.get(p.categoryId) ?? '',

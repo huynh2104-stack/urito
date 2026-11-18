@@ -1,4 +1,10 @@
-import type { BusinessType, CurrencyCode, TaxCategory } from '../types';
+import type { BusinessType, CurrencyCode, Lang, TaxCategory } from '../types';
+
+export interface LocalizedText {
+  ja: string;
+  vi: string;
+  en: string;
+}
 
 export interface MarketProductSpec {
   name: string;
@@ -7,6 +13,8 @@ export interface MarketProductSpec {
   cost: number;
   cat: number;
   unit?: string;
+  unitI18n?: Partial<Record<Lang, string>>;
+  i18n?: Partial<Record<Lang, string>>;
   stock?: number;
   minStock?: number;
   mods?: number[];
@@ -19,18 +27,21 @@ export interface MarketProductSpec {
 
 export interface MarketModifierSpec {
   name: string;
+  i18n?: Partial<Record<Lang, string>>;
   multiple: boolean;
   required: boolean;
-  options: { name: string; delta: number }[];
+  options: { name: string; i18n?: Partial<Record<Lang, string>>; delta: number }[];
 }
 
 export interface MarketSeedSet {
   baseCurrency: CurrencyCode;
   eatInRule?: boolean;
   categories: string[];
+  categoryI18n?: Partial<Record<Lang, string>>[];
   modifiers: MarketModifierSpec[];
   products: MarketProductSpec[];
   areas: string[];
+  areaI18n?: Partial<Record<Lang, string>>[];
   tablesPerArea: number[];
 }
 

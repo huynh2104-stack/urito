@@ -49,3 +49,23 @@ export function makeT(lang: Lang): TFunc {
 export function detectLang(): Lang {
   return 'ja';
 }
+
+export interface I18nNamed {
+  name: string;
+  i18n?: Partial<Record<Lang, { name?: string }>>;
+}
+
+/** C-09: 商品の i18n / 多言語カタログ名を表示言語に合わせて返す。 */
+export function localizedName(item: I18nNamed | undefined | null, lang: Lang): string {
+  if (!item) return '';
+  return item.i18n?.[lang]?.name || item.name;
+}
+
+/** 商品の単位を表示言語に合わせて返す。 */
+export function localizedUnit(
+  item: { unit?: string; i18n?: Partial<Record<Lang, { unit?: string }>> } | undefined | null,
+  lang: Lang,
+): string {
+  if (!item) return '';
+  return item.i18n?.[lang]?.unit || item.unit || '';
+}

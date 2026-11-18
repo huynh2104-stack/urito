@@ -21,6 +21,7 @@ import { Icon } from '@/components/Icon';
 import { flyToCart } from '@/lib/fly';
 import { DAY } from '@/core/date';
 import { buildProductSearchIndex, compareProductNames, matchesProduct, normaliseCode, normaliseText, searchIndexedProducts } from '@/core/search';
+import { localizedName } from '@/i18n';
 import { arrangeProducts, loadView, saveView, type PosView } from './viewOptions';
 import type { ModifierGroup, Product } from '@/db/types';
 
@@ -129,7 +130,7 @@ export function PosPage() {
         const held = reserved.get(product.id) ?? 0;
         if (product.stock - held - inCart - qty < 0) {
           useUI.getState().showStockAlert(
-            t('pos.stockBlocked', { name: product.name, n: Math.max(0, product.stock - held - inCart) }) +
+            t('pos.stockBlocked', { name: localizedName(product, settings.lang), n: Math.max(0, product.stock - held - inCart) }) +
               (held > 0 ? ' ' + t('pos.stockHeld', { n: held }) : ''),
           );
           return;
@@ -142,7 +143,7 @@ export function PosPage() {
         flyToCart(source ?? null, product.id);
       }
     },
-    [groupsFor, settings.negativeStock, t, reserved],
+    [groupsFor, settings.negativeStock, settings.lang, t, reserved],
   );
 
   const handleTilePick = useCallback(
@@ -164,7 +165,8 @@ export function PosPage() {
     const target = exact ?? (matches.length === 1 ? matches[0] : null);
     if (target) {
       pick(target, qty > 0 ? qty : 1);
-      toast.success(t('pos.scanned', { name: qty > 1 ? `${qty} × ${target.name}` : target.name }));
+      const disp = localizedName(target, settings.lang);
+      toast.success(t('pos.scanned', { name: qty > 1 ? `${qty} × ${disp}` : disp }));
       return true;
     }
     if (!matches.length) toast.error(t('pos.notFound', { code: term }));
@@ -276,6 +278,7 @@ export function PosPage() {
         onDiscount={() => setShowDiscount(true)}
         onPickTable={() => setShowTables(true)}
         products={products}
+        modifierGroups={modifierGroups}
       />
 
       <Suspense fallback={null}>
@@ -295,6 +298,7 @@ export function PosPage() {
         <LineEditorModal
           lineId={editingLine}
           modifierGroups={modifierGroups}
+          products={products}
           onClose={() => setEditingLine(null)}
         />
       )}

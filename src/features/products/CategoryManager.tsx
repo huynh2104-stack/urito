@@ -3,18 +3,20 @@ import { Button, ColorPicker, EmptyState, Field, Input, Modal } from '@/componen
 import { db } from '@/db/db';
 import { newId } from '@/core/id';
 import { PALETTE } from '@/db/defaults';
-import { useT } from '@/store/app';
+import { localizedName } from '@/i18n';
+import { useApp, useT } from '@/store/app';
 import { confirmDialog, toast } from '@/store/ui';
 import type { Category } from '@/db/types';
 
 export function CategoryManager({ categories }: { categories: Category[] }) {
   const t = useT();
+  const lang = useApp((s) => s.settings.lang);
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
 
   const remove = async (category: Category) => {
     const used = await db.products.where('categoryId').equals(category.id).count();
     const ok = await confirmDialog({
-      title: t('common.confirmDelete', { name: category.name }),
+      title: t('common.confirmDelete', { name: localizedName(category, lang) }),
       message: used ? `${used} ${t('common.items')}` : t('common.cannotUndo'),
       confirmLabel: t('common.delete'),
       cancelLabel: t('common.cancel'),
@@ -54,7 +56,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
           categories.map((c, i) => (
             <div key={c.id} className="list-row">
               <span className="color-dot" style={{ background: c.color, width: 14, height: 14 }} />
-              <span className="grow strong">{c.name}</span>
+              <span className="grow strong">{localizedName(c, lang)}</span>
               {!c.active && <span className="badge">{t('common.inactive')}</span>}
               <Button
                 variant="ghost"

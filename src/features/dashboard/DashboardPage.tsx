@@ -8,6 +8,7 @@ import { dayKey, DAY, formatTime, rangeOf, startOfDay } from '@/core/date';
 import { useApp, useCan, useMoney, useT } from '@/store/app';
 import { navigate } from '@/router';
 import { growth } from '@/services/reports';
+import { localizedName } from '@/i18n';
 import { ensureRollupsBuilt } from '@/services/rollups';
 import { productStatsFromRollups, revenueByDayFromRollups, summariseRollups } from '@/services/rollupQueries';
 import { summariseStock } from '@/services/inventory';
@@ -74,6 +75,7 @@ export function DashboardPage() {
     [dailyRows, since, now, lang],
   );
   const top = useMemo(() => productStatsFromRollups(todayProdRows).slice(0, 5), [todayProdRows]);
+  const prodMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const stock = useMemo(() => summariseStock(products), [products]);
 
   const backupAgeDays = settings.backup.lastAt
@@ -159,7 +161,7 @@ export function DashboardPage() {
             <HBarList
               rows={top.map((p) => ({
                 key: p.productId,
-                label: p.name,
+                label: localizedName(prodMap.get(p.productId), lang) || p.name,
                 value: p.revenue,
                 meta: `×${p.qty}`,
               }))}
@@ -245,7 +247,7 @@ export function DashboardPage() {
               <div>
                 {[...stock.outOfStock, ...stock.lowStock].slice(0, 6).map((p) => (
                   <div key={p.id} className="list-row">
-                    <span className="grow truncate">{p.name}</span>
+                    <span className="grow truncate">{localizedName(p, lang)}</span>
                     <span className={`badge ${p.stock <= 0 ? 'badge-danger' : 'badge-warn'}`}>
                       {p.stock <= 0 ? t('inv.outOfStock') : `${p.stock} / ${p.minStock}`}
                     </span>
