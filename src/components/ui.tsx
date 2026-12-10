@@ -488,6 +488,7 @@ export function SearchInput({
   initialFocus,
   inputRef,
   onKeyDown,
+  shortcut,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -496,6 +497,7 @@ export function SearchInput({
   initialFocus?: boolean;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  shortcut?: string;
 }) {
   const t = useT();
   const localRef = useRef<HTMLInputElement>(null);
@@ -515,6 +517,23 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
       />
+      {value ? (
+        <button
+          type="button"
+          className="search-clear"
+          aria-label={t('common.reset')}
+          onClick={() => {
+            onChange('');
+            targetRef.current?.focus();
+          }}
+        >
+          <Icon name="x" size={13} />
+        </button>
+      ) : shortcut ? (
+        <kbd className="kbd search-kbd" aria-hidden="true">
+          {shortcut}
+        </kbd>
+      ) : null}
     </div>
   );
 }
@@ -548,11 +567,14 @@ export function Stat({
       </div>
       <div className={`stat-value ${tone ? `text-${tone}` : ''}`}>{value}</div>
       {delta !== undefined && delta !== null ? (
-        <div className={`stat-delta ${delta >= 0 ? 'text-success' : 'text-danger'}`}>
-          <Icon name={delta >= 0 ? 'arrowUp' : 'arrowDown'} size={12} />
-          {Math.abs(delta).toFixed(1)}%{hint ? <span className="dim"> {hint}</span> : null}
+        <div className="stat-delta">
+          <span className={`stat-delta-pill ${delta >= 0 ? 'up' : 'down'}`}>
+            <Icon name={delta >= 0 ? 'arrowUp' : 'arrowDown'} size={12} />
+            {Math.abs(delta).toFixed(1)}%
+          </span>
+          {hint ? <span className="dim">{hint}</span> : null}
         </div>
-      ) : hint ? (
+      ) : delta === undefined && hint ? (
         <div className="stat-delta dim">{hint}</div>
       ) : null}
     </div>

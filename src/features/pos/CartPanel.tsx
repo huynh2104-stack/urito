@@ -101,12 +101,13 @@ export function CartPanel({
           </div>
         </div>
 
-        <div className="btn-group" style={{ width: '100%' }}>
+        <div className="seg-control" role="group" aria-label={t('pos.orderType')}>
           {types.map((type) => (
             <button
               key={type}
               type="button"
-              className={`btn btn-sm grow ${cart.type === type ? 'active' : ''}`}
+              className={`seg-btn ${cart.type === type ? 'active' : ''}`}
+              aria-pressed={cart.type === type}
               onClick={() => useCart.getState().setType(type)}
             >
               {t(TYPE_LABEL[type])}
@@ -134,6 +135,11 @@ export function CartPanel({
             </div>
             <div className="empty-title">{t('pos.emptyCart')}</div>
             <div className="small">{t('pos.emptyCartHint')}</div>
+            <div className="pos-shortcuts" aria-hidden="true">
+              <span><kbd className="kbd">F2</kbd> {t('common.search')}</span>
+              <span><kbd className="kbd">F4</kbd> {t('pos.hold')}</span>
+              <span><kbd className="kbd">F9</kbd> {t('pos.checkout')}</span>
+            </div>
           </div>
         ) : (
           cart.items.map((item) => (
@@ -212,7 +218,10 @@ export function CartPanel({
             onClick={onPay}
             disabled={!cart.items.length}
           >
-            <span>{t('pos.checkout')}</span>
+            <span className="row gap-8">
+              <span>{t('pos.checkout')}</span>
+              <kbd className="kbd-on-primary hide-md" aria-hidden="true">F9</kbd>
+            </span>
             {cart.items.length > 0 && <span className="num">{money(totals.total)}</span>}
           </Button>
         </div>

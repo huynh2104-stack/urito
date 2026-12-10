@@ -18,7 +18,7 @@ import { ensureFontsForLang } from '@/lib/fonts';
 import { defaultSettings } from '@/db/defaults';
 import { ensureLangDict, makeT, type TFunc } from '@/i18n';
 import { formatAmount, formatMoney } from '@/core/money';
-import type { BusinessType, Role, Settings, Shift, User } from '@/db/types';
+import type { BusinessType, Role, Settings, Shift, SidebarTone, User } from '@/db/types';
 import { initCartDraft, useCart } from './cart';
 
 const DEMO_CONFIG: Record<DemoScenario, { businessType: BusinessType; shopName: string }> = {
@@ -46,6 +46,31 @@ async function seedDemoScenario(scenario: DemoScenario): Promise<Settings> {
 const LAST_USER_KEY = 'session.lastUserId';
 /** ログアウト状態を示す予約値。リロード時に最初のスタッフへ自動ログインせず選択画面を出すために用いる。 */
 const SIGNED_OUT = '__signed_out__';
+const SESSION_LOCK_KEY = 'urito.locked';
+
+function readLockedFlag(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SESSION_LOCK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeLockedFlag(locked: boolean): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (locked) sessionStorage.setItem(SESSION_LOCK_KEY, '1');
+    else sessionStorage.removeItem(SESSION_LOCK_KEY);
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
+
+export function canLockSession(user: User | null, users: User[]): boolean {
+  if (!user) return false;
+  if (hasPin(user)) return true;
+  return users.some((u) => (u.role === 'owner' || u.role === 'manager') && hasPin(u));
+}
 
 export type SettingsPatch = Partial<Settings> | ((cur: Settings) => Partial<Settings>);
 
@@ -58,6 +83,7 @@ export interface AppState {
   /** Service Worker の新バージョン待機を検知したときに true になる。 */
   updateReady: boolean;
   demoScenario: DemoScenario | null;
+  locked: boolean;
 
   init: () => Promise<void>;
   switchDemoScenario: (scenario: DemoScenario) => Promise<void>;
@@ -68,6 +94,8 @@ export interface AppState {
   reloadUsers: () => Promise<void>;
   setUser: (user: User | null) => Promise<void>;
   signOut: () => Promise<void>;
+  lockScreen: (reason?: 'manual' | 'idle') => boolean;
+  unlockScreen: (overrideBy?: User) => void;
   reloadShift: () => Promise<void>;
   setUpdateReady: (v: boolean) => void;
 }
@@ -82,6 +110,7 @@ export const useApp = create<AppState>()((set, get) => ({
   shift: null,
   updateReady: false,
   demoScenario: null,
+  locked: false,
 
   async init() {
     await ensureDbOpen();
@@ -91,14 +120,14 @@ export const useApp = create<AppState>()((set, get) => ({
       settings = await seedDemoScenario(demoScenario);
     }
     await ensureLangDict(settings.lang);
-    applyDomSettings(settings);
+    await applyDomSettings(settings);
 
     settingsSub?.unsubscribe();
     settingsSub = liveQuery(() => db.settings.get('app')).subscribe({
       next: (fresh) => {
         if (!fresh) return;
-        void ensureLangDict(fresh.lang).then(() => {
-          applyDomSettings(fresh);
+        void ensureLangDict(fresh.lang).then(async () => {
+          await applyDomSettings(fresh);
           set({ settings: fresh });
         });
       },
@@ -120,7 +149,8 @@ export const useApp = create<AppState>()((set, get) => ({
       if (user && hasPin(user) && settings.requireLogin) user = null;
     }
     const shift = user ? await findOpenShift(user.id) : null;
-    set({ ready: true, settings, users, user, shift, demoScenario });
+    const locked = Boolean(user && canLockSession(user, users) && readLockedFlag());
+    set({ ready: true, settings, users, user, shift, demoScenario, locked });
     await initCartDraft();
     void import('@/db/migrations/background')
       .then(({ BACKGROUND_TASKS, runBackgroundMigrations }) => runBackgroundMigrations(BACKGROUND_TASKS))
@@ -132,11 +162,12 @@ export const useApp = create<AppState>()((set, get) => ({
     setDemoScenarioStorage(scenario);
     const settings = await seedDemoScenario(scenario);
     await ensureLangDict(settings.lang);
-    applyDomSettings(settings);
+    await applyDomSettings(settings);
     const users = await db.users.filter((u) => u.active).toArray();
     const user = users.find((u) => u.role === 'owner') ?? users[0] ?? null;
     const shift = user ? await findOpenShift(user.id) : null;
-    set({ ready: true, settings, users, user, shift, demoScenario: scenario });
+    writeLockedFlag(false);
+    set({ ready: true, settings, users, user, shift, demoScenario: scenario, locked: false });
   },
 
   async resetDemo() {
@@ -156,7 +187,7 @@ export const useApp = create<AppState>()((set, get) => ({
   async reloadSettings() {
     const settings = await loadOrInitSettings();
     await ensureLangDict(settings.lang);
-    applyDomSettings(settings);
+    await applyDomSettings(settings);
     set({ settings });
   },
 
@@ -176,7 +207,7 @@ export const useApp = create<AppState>()((set, get) => ({
       return updated;
     });
     await ensureLangDict(next.lang);
-    applyDomSettings(next);
+    await applyDomSettings(next);
     set({ settings: next });
   },
 
@@ -191,12 +222,36 @@ export const useApp = create<AppState>()((set, get) => ({
   async setUser(user) {
     await kvSet(LAST_USER_KEY, user?.id ?? '');
     const shift = user ? await findOpenShift(user.id) : null;
-    set({ user, shift });
+    writeLockedFlag(false);
+    set({ user, shift, locked: false });
   },
 
   async signOut() {
     await kvSet(LAST_USER_KEY, SIGNED_OUT);
-    set({ user: null, shift: null });
+    writeLockedFlag(false);
+    set({ user: null, shift: null, locked: false });
+  },
+
+  lockScreen(reason = 'manual') {
+    const { user, users, locked } = get();
+    if (!canLockSession(user, users)) return false;
+    writeLockedFlag(true);
+    if (!locked) {
+      set({ locked: true });
+      void import('@/services/auditLog').then(({ recordAudit }) =>
+        recordAudit('auth.lock', user ? { id: user.id, name: user.name } : null, reason),
+      );
+    }
+    return true;
+  },
+
+  unlockScreen(overrideBy) {
+    const actor = overrideBy ?? get().user;
+    writeLockedFlag(false);
+    set({ locked: false });
+    void import('@/services/auditLog').then(({ recordAudit }) =>
+      recordAudit('auth.unlock', actor ? { id: actor.id, name: actor.name } : null),
+    );
   },
 
   async reloadShift() {
@@ -216,16 +271,41 @@ export async function findOpenShift(userId: string): Promise<Shift | null> {
   return own.find((s) => s.userId === userId) ?? own[0];
 }
 
-function applyDomSettings(settings: Settings): void {
-  ensureFontsForLang(settings.lang);
-  if (typeof document === 'undefined') return;
-  document.documentElement.dataset.theme = settings.theme;
-  document.documentElement.lang = settings.lang;
+function isDefaultBrand(brandColor?: string, sidebarTone?: SidebarTone): boolean {
+  return (!brandColor || brandColor.toLowerCase() === '#1d4ed8') && (!sidebarTone || sidebarTone === 'brand');
 }
 
-export function applyTheme(theme: 'light' | 'dark'): void {
+async function applyDomSettings(settings: Settings): Promise<void> {
+  ensureFontsForLang(settings.lang);
   if (typeof document === 'undefined') return;
-  document.documentElement.dataset.theme = theme;
+  document.documentElement.lang = settings.lang;
+  if (isDefaultBrand(settings.brandColor, settings.sidebarTone)) {
+    applyTheme(settings.theme);
+    return;
+  }
+  document.documentElement.dataset.theme = settings.theme;
+  const { applyBrandTheme } = await import('@/core/theme');
+  applyBrandTheme(settings.brandColor, settings.theme, settings.sidebarTone);
+}
+
+export function applyTheme(
+  theme: 'light' | 'dark',
+  brandColor?: string,
+  sidebarTone?: SidebarTone,
+): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  if (isDefaultBrand(brandColor, sidebarTone)) {
+    root.dataset.sidebar = 'brand';
+    root.removeAttribute('style');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#090e1d' : '#0f1b47');
+    return;
+  }
+  void import('@/core/theme').then(({ applyBrandTheme }) => {
+    applyBrandTheme(brandColor, theme, sidebarTone);
+  });
 }
 
 /* --------------------------------------------------------------- selectors */

@@ -15,8 +15,8 @@ export function Logo({ size = 34, className = '' }: { size?: number; className?:
     >
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0.35" y2="1">
-          <stop offset="0" stopColor="#5b7bff" />
-          <stop offset="1" stopColor="#2038b8" />
+          <stop offset="0" stopColor="var(--logo-1, #5b7bff)" />
+          <stop offset="1" stopColor="var(--logo-2, #2038b8)" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="16" fill={`url(#${gid})`} />

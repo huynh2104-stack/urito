@@ -179,23 +179,27 @@ export function ReportsPage() {
 
       <div className="grid grid-4 mb-16">
         <Stat
+          icon="wallet"
           label={t('rep.netRevenue')}
           value={money(summary.netRevenue)}
           delta={growth(summary.netRevenue, prevSummary.netRevenue)}
           hint={t('rep.vsPrevious')}
         />
         <Stat
+          icon="receipt"
           label={t('rep.orderCount')}
           value={formatNumber(summary.orderCount, settings.lang)}
           delta={growth(summary.orderCount, prevSummary.orderCount)}
           hint={t('rep.vsPrevious')}
         />
         <Stat
+          icon="trendingUp"
           label={t('rep.grossProfit')}
           value={money(summary.grossProfit)}
           tone={summary.grossProfit >= 0 ? 'success' : 'danger'}
         />
         <Stat
+          icon="chart"
           label={t('rep.netProfit')}
           value={money(summary.netProfit)}
           tone={summary.netProfit >= 0 ? 'success' : 'danger'}

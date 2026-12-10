@@ -17,9 +17,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
       <aside className="auth-brand">
+        <img className="auth-brand-bg" src="./brand/auth-backdrop.webp" alt="" aria-hidden="true" />
         <div className="auth-wordmark">
           <Logo size={40} />
-          Urito
+          <span>Urito</span>
+          <span className="sidebar-ver">v{APP_VERSION}</span>
         </div>
 
         <div>

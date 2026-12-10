@@ -6,11 +6,13 @@ import { PrintHost } from './print/PrintHost';
 import { navigate, useRoute } from './router';
 import { can, ROUTE_PERMISSION, useApp, useT } from './store/app';
 import { useAutoBackup } from './features/backup/useAutoBackup';
+import { useIdleLock } from './lib/useIdleLock';
 import { PosPage } from './features/pos/PosPage';
 
 // C-05: 起動直後に必須の POS / Shell 以外は画面単位で遅延読込する
 const OnboardingPage = lazy(() => import('./features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const LoginPage = lazy(() => import('./features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const LockScreen = lazy(() => import('./components/LockScreen').then((m) => ({ default: m.LockScreen })));
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const TablesPage = lazy(() => import('./features/tables/TablesPage').then((m) => ({ default: m.TablesPage })));
 const OrdersPage = lazy(() => import('./features/orders/OrdersPage').then((m) => ({ default: m.OrdersPage })));
@@ -105,7 +107,7 @@ export default function App() {
 }
 
 function AppInner() {
-  const { ready, settings, user, init } = useApp();
+  const { ready, settings, user, locked, init } = useApp();
 
   useEffect(() => {
     void init();
@@ -133,6 +135,7 @@ function AppInner() {
   }, [ready, settings.onboarded, user]);
 
   useAutoBackup();
+  useIdleLock();
 
   if (!ready) {
     return (
@@ -168,13 +171,18 @@ function AppInner() {
 
   return (
     <>
-      <Shell>
+      <Shell inert={locked}>
         <ErrorBoundary scope="route">
           <Suspense fallback={<div className="page center"><Spinner /></div>}>
             <RouteView />
           </Suspense>
         </ErrorBoundary>
       </Shell>
+      {locked && (
+        <Suspense fallback={null}>
+          <LockScreen />
+        </Suspense>
+      )}
       <ToastHost />
       <ConfirmHost />
       <PrintHost />

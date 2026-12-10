@@ -39,6 +39,8 @@ export interface BackupSettings {
   onOrderCount: number;
 }
 
+export type SidebarTone = 'brand' | 'dark' | 'light';
+
 export interface Settings {
   id: 'app';
   shopName: string;
@@ -52,6 +54,10 @@ export interface Settings {
   lang: Lang;
   weekStartsOn?: 0 | 1;
   theme: 'light' | 'dark';
+  brandColor?: string;
+  sidebarTone?: SidebarTone;
+  idleLockMin?: number;
+  requirePinSensitive?: boolean;
   taxMode: TaxMode;
   taxRate: number;
   taxRates?: { standard: number; reduced: number };

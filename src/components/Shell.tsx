@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { Button, Modal, Select } from './ui';
 import { Logo } from './Logo';
 import { navigate, useRoute } from '@/router';
-import { can, useApp, useT } from '@/store/app';
+import { can, canLockSession, useApp, useT } from '@/store/app';
 import { useCart } from '@/store/cart';
 import { confirmDialog, toast, useUI } from '@/store/ui';
 import { applyServiceWorkerUpdate } from '@/lib/sw';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { db, isDemoMode, type DemoScenario } from '@/db/db';
 import { featureStatusForPath } from '@/features/registry';
+import { APP_VERSION } from '@/version';
 import type { Permission } from '@/store/app';
 import type { TranslationKey } from '@/i18n';
 import type { BusinessType, Role } from '@/db/types';
+
+const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ default: m.CommandPalette })));
 
 interface NavEntry {
   path: string;
@@ -78,14 +81,30 @@ function isActive(itemPath: string, routePath: string): boolean {
   return itemPath === '/' ? routePath === '/' : routePath.startsWith(itemPath);
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, inert }: { children: ReactNode; inert?: boolean }) {
   const t = useT();
   const route = useRoute();
-  const { settings, user, updateReady, demoScenario, switchDemoScenario, resetDemo, exitDemo } = useApp();
+  const { settings, user, users, shift, updateReady, demoScenario, switchDemoScenario, resetDemo, exitDemo, updateSettings, lockScreen } = useApp();
   const demo = isDemoMode();
   const wipBanner = featureStatusForPath('/' + (route.segments[0] ?? '')) === 'wip';
   const sidebarOpen = useUI((s) => s.sidebarOpen);
   const setSidebar = useUI((s) => s.setSidebar);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const lockable = canLockSession(user, users);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      } else if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l' && lockable) {
+        e.preventDefault();
+        lockScreen('manual');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lockScreen, lockable]);
 
   const lowStockCount = useLiveQuery(
     async () =>
@@ -130,7 +149,7 @@ export function Shell({ children }: { children: ReactNode }) {
   ].filter(Boolean) as NavEntry[];
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" inert={inert || undefined} aria-hidden={inert || undefined}>
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
           {settings.logo ? (
@@ -140,7 +159,10 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="sidebar-shop truncate">{settings.shopName || t('app.name')}</div>
-            <div className="sidebar-sub truncate">Urito POS</div>
+            <div className="sidebar-sub truncate">
+              <span>Urito POS</span>
+              <span className="sidebar-ver">v{APP_VERSION}</span>
+            </div>
           </div>
         </div>
 
@@ -186,16 +208,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="main-area">
         {demo && (
-          <div
-            className="row wrap gap-8 between"
-            style={{
-              padding: '6px 12px',
-              background: 'var(--c-warn-soft)',
-              color: 'var(--c-warn)',
-              borderBottom: '1px solid var(--c-border)',
-              fontSize: 12.5,
-            }}
-          >
+          <div className="demo-bar">
             <span className="row gap-6" style={{ alignItems: 'center', fontWeight: 600 }}>
               <Icon name="info" size={14} />
               {t('demo.banner')}
@@ -205,7 +218,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 value={demoScenario ?? 'ja-retail'}
                 aria-label={t('demo.banner')}
                 onChange={(e) => void switchDemoScenario(e.target.value as DemoScenario)}
-                style={{ height: 28, padding: '2px 24px 2px 8px', fontSize: 12, width: 'auto' }}
+                className="demo-select"
               >
                 <option value="ja-retail">{t('demo.retail')}</option>
                 <option value="ja-cafe">{t('demo.cafe')}</option>
@@ -231,6 +244,46 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
           <div className="topbar-title truncate">{title}</div>
           <span className="grow" />
+          <button
+            type="button"
+            className="topbar-cmd hide-sm"
+            onClick={() => setCmdOpen(true)}
+            aria-label={`${t('common.search')} Ctrl K`}
+            title={`${t('common.search')} (Ctrl+K)`}
+          >
+            <Icon name="search" size={14} />
+            <span className="hide-md">{t('common.search')}</span>
+            <kbd className="kbd hide-md" aria-hidden="true">Ctrl K</kbd>
+          </button>
+          <button
+            type="button"
+            className={`shift-pill hide-sm ${shift ? 'open' : 'idle'}`}
+            onClick={() => navigate('/shifts')}
+            title={t('nav.shifts')}
+          >
+            <span className="shift-dot" aria-hidden="true" />
+            <span>{shift ? t('shift.current') : t('shift.noShift')}</span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => void updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+            aria-label={settings.theme === 'dark' ? t('set.themeLight') : t('set.themeDark')}
+            title={settings.theme === 'dark' ? t('set.themeLight') : t('set.themeDark')}
+          >
+            <Icon name={settings.theme === 'dark' ? 'sun' : 'moon'} size={18} />
+          </button>
+          {lockable && (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => lockScreen('manual')}
+              aria-label={`${t('sec.lockNow')} (Alt+L)`}
+              title={`${t('sec.lockNow')} (Alt+L)`}
+            >
+              <Icon name="lock" size={18} />
+            </button>
+          )}
           {updateReady && (
             <Button
               size="sm"
@@ -311,6 +364,9 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {sidebarOpen && <div className="scrim" role="presentation" onClick={() => setSidebar(false)} />}
+      <Suspense fallback={null}>
+        {cmdOpen && <CommandPalette onClose={() => setCmdOpen(false)} />}
+      </Suspense>
     </div>
   );
 }
@@ -341,7 +397,7 @@ function OnlineDot() {
 
 function UserMenu({ placement, compact }: { placement: 'up' | 'down'; compact?: boolean }) {
   const t = useT();
-  const { settings, user, shift, users, updateSettings, signOut } = useApp();
+  const { settings, user, shift, users, updateSettings, signOut, lockScreen } = useApp();
   const [open, setOpen] = useState(false);
   const [askShift, setAskShift] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -404,6 +460,18 @@ function UserMenu({ placement, compact }: { placement: 'up' | 'down'; compact?: 
           >
             <Icon name="clock" size={16} /> {shift ? t('shift.handover') : t('shift.open')}
           </button>
+          {canLockSession(user, users) && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                setOpen(false);
+                lockScreen('manual');
+              }}
+            >
+              <Icon name="lock" size={16} /> {t('sec.lockNow')}
+            </button>
+          )}
           <div className="menu-sep" />
           <button
             type="button"

@@ -138,6 +138,7 @@ export const EN_CATALOG: MarketCatalog = {
         cost: 210,
         cat: 3,
         stock: 12,
+        image: './samples/ja/c09-cheesecake.webp',
       },
       {
         name: 'Egg Salad Sandwich',
@@ -147,6 +148,7 @@ export const EN_CATALOG: MarketCatalog = {
         cat: 4,
         stock: 4,
         minStock: 6,
+        image: './samples/ja/c10-egg-sandwich.webp',
       },
       {
         name: 'Sea Salt Fries',

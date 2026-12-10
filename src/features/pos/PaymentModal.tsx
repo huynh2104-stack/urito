@@ -219,7 +219,7 @@ export function PaymentModal({ onClose }: { onClose: () => void }) {
     >
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
         <div className="col gap-12">
-          <div className="card card-pad">
+          <div className="pay-hero">
             <div className="row between">
               <span className="muted">{t('common.total')}</span>
               <span className="num" style={{ fontSize: 26, fontWeight: 700 }}>
@@ -264,9 +264,10 @@ export function PaymentModal({ onClose }: { onClose: () => void }) {
               <button
                 key={m.key}
                 type="button"
-                className={`chip ${method === m.key ? 'active' : ''}`}
+                className={`chip row gap-6 ${method === m.key ? 'active' : ''}`}
                 onClick={() => setMethod(m.key)}
               >
+                <Icon name={m.icon} size={15} />
                 {t(m.labelKey)}
               </button>
             ))}

@@ -16,6 +16,9 @@ function uritoServiceWorker(): Plugin {
       const outDir = options.dir ?? join(root, 'dist');
       const iconsDir = join(root, 'public', 'icons');
       const staticEntries = ['./', './index.html', './manifest.webmanifest'];
+      if (existsSync(join(root, 'public', 'brand', 'auth-backdrop.webp'))) {
+        staticEntries.push('./brand/auth-backdrop.webp');
+      }
       if (existsSync(iconsDir)) {
         for (const f of readdirSync(iconsDir).sort()) {
           staticEntries.push(`./icons/${f}`);

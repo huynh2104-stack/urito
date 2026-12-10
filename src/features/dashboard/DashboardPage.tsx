@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Button, EmptyState, Stat } from '@/components/ui';
 import { BarChart, HBarList } from '@/components/charts';
 import { Icon } from '@/components/Icon';
+import { ProductThumb } from '@/components/ProductThumb';
 import { db } from '@/db/db';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { dayKey, DAY, formatTime, rangeOf, startOfDay } from '@/core/date';
@@ -93,6 +94,11 @@ export function DashboardPage() {
           <Button icon="pos" variant="primary" onClick={() => navigate('/pos')}>
             {t('dash.startSelling')}
           </Button>
+          {seesStock && (
+            <Button icon="warehouse" onClick={() => navigate('/inventory')}>
+              {t('nav.inventory')}
+            </Button>
+          )}
           {seesProfit && (
             <Button icon="chart" onClick={() => navigate('/reports')}>
               {t('nav.reports')}
@@ -159,12 +165,26 @@ export function DashboardPage() {
           </div>
           <div className="card-body">
             <HBarList
-              rows={top.map((p) => ({
-                key: p.productId,
-                label: localizedName(prodMap.get(p.productId), lang) || p.name,
-                value: p.revenue,
-                meta: `×${p.qty}`,
-              }))}
+              rows={top.map((p) => {
+                const prod = prodMap.get(p.productId);
+                const dispName = localizedName(prod, lang) || p.name;
+                return {
+                  key: p.productId,
+                  label: dispName,
+                  value: p.revenue,
+                  meta: `×${p.qty}`,
+                  thumb: (
+                    <ProductThumb
+                      productId={p.productId}
+                      imageRev={prod?.imageRev}
+                      name={dispName}
+                      color={prod?.color}
+                      image={prod?.image}
+                      size={30}
+                    />
+                  ),
+                };
+              })}
               format={(v) => money(v)}
               emptyLabel={t('dash.noOrdersToday')}
             />

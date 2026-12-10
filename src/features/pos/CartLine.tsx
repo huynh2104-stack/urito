@@ -149,53 +149,70 @@ export function CartLine({
           onPointerUp={up}
           onPointerCancel={up}
         >
-          <div className="cart-line-top">
-            <ProductThumb productId={product?.id} imageRev={product?.imageRev} name={lineName} color={product?.color} image={product?.image} size={40} />
-            <button type="button" className="cart-line-name" onClick={() => onEdit(item.id)}>
-              {lineName}
-              {item.modifiers.length > 0 && (
-                <div className="cart-line-mods">
-                  {item.modifiers.map((m) => localizedName(modMap?.get(m.id), lang) || m.name).join(', ')}
-                </div>
-              )}
-              {item.note && <div className="cart-line-note">* {item.note}</div>}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm btn-icon cart-line-x"
-              onClick={remove}
-              aria-label={t('common.delete')}
-            >
-              <Icon name="x" size={14} />
-            </button>
-          </div>
-          <div className="cart-line-bottom">
-            <div className="qty-stepper">
-              <button type="button" onClick={() => useCart.getState().bumpQty(item.id, -1)} aria-label={t('pos.decreaseQty')}>
-                −
+          <button
+            type="button"
+            className="cart-line-thumb-btn"
+            onClick={() => onEdit(item.id)}
+            aria-label={lineName}
+          >
+            <ProductThumb
+              productId={product?.id}
+              imageRev={product?.imageRev}
+              name={lineName}
+              color={product?.color}
+              image={product?.image}
+              size={64}
+              className="cart-line-thumb"
+            />
+          </button>
+          <div className="cart-line-body">
+            <div className="cart-line-top">
+              <button type="button" className="cart-line-name" onClick={() => onEdit(item.id)}>
+                {lineName}
+                {item.modifiers.length > 0 && (
+                  <div className="cart-line-mods">
+                    {item.modifiers.map((m) => localizedName(modMap?.get(m.id), lang) || m.name).join(', ')}
+                  </div>
+                )}
+                {item.note && <div className="cart-line-note">* {item.note}</div>}
               </button>
-              <QtyInput item={item} setQty={setQty} />
-              <button type="button" onClick={() => setQty(item.qty + 1)} aria-label={t('pos.increaseQty')}>
-                +
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm btn-icon cart-line-x"
+                onClick={remove}
+                aria-label={t('common.delete')}
+              >
+                <Icon name="x" size={14} />
               </button>
             </div>
-            <div className="right">
-              {item.discount > 0 && (
-                <div className="tiny dim" style={{ textDecoration: 'line-through' }}>
-                  {money(item.gross)}
-                </div>
-              )}
-              <div className="num strong">{money(item.total)}</div>
-              {over && product && (
-                <div className="tiny stock-warn">
-                  {t('pos.stockLeft', { n: formatQty(Math.max(0, product.stock - held), lang) })}
-                </div>
-              )}
-              {item.qty !== 1 && (
-                <div className="tiny dim">
-                  {formatQty(item.qty, lang)} × {money(item.total / item.qty)}
-                </div>
-              )}
+            <div className="cart-line-bottom">
+              <div className="qty-stepper">
+                <button type="button" onClick={() => useCart.getState().bumpQty(item.id, -1)} aria-label={t('pos.decreaseQty')}>
+                  −
+                </button>
+                <QtyInput item={item} setQty={setQty} />
+                <button type="button" onClick={() => setQty(item.qty + 1)} aria-label={t('pos.increaseQty')}>
+                  +
+                </button>
+              </div>
+              <div className="right">
+                {item.discount > 0 && (
+                  <div className="tiny dim" style={{ textDecoration: 'line-through' }}>
+                    {money(item.gross)}
+                  </div>
+                )}
+                <div className="num strong">{money(item.total)}</div>
+                {over && product && (
+                  <div className="tiny stock-warn">
+                    {t('pos.stockLeft', { n: formatQty(Math.max(0, product.stock - held), lang) })}
+                  </div>
+                )}
+                {item.qty !== 1 && (
+                  <div className="tiny dim">
+                    {formatQty(item.qty, lang)} × {money(item.total / item.qty)}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

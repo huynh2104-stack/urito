@@ -1,11 +1,11 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import { Button, EmptyState, SearchInput, isCommitEnter } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { monogram, tint } from '@/components/ProductThumb';
 import { localizedName } from '@/i18n';
 import { useThumb } from '@/lib/thumbCache';
-import { ViewMenu } from './ViewMenu';
 import type { PosView } from './viewOptions';
+const ViewMenu = lazy(() => import('./ViewMenu').then((m) => ({ default: m.ViewMenu })));
 import { useMoney, useT } from '@/store/app';
 import { formatQty } from '@/core/money';
 import { useApp } from '@/store/app';
@@ -91,6 +91,7 @@ export function ProductGrid({
           onChange={onSearch}
           placeholder={t('pos.searchProduct')}
           inputRef={searchRef}
+          shortcut="F2"
           onKeyDown={(e) => {
             if (isCommitEnter(e)) onSubmitSearch();
           }}
@@ -102,7 +103,9 @@ export function ProductGrid({
           aria-label={t('scan.title')}
           className="scan-btn"
         />
-        <ViewMenu view={view} onChange={onView} />
+        <Suspense fallback={null}>
+          <ViewMenu view={view} onChange={onView} />
+        </Suspense>
         <Button icon="edit3" onClick={onCustomItem} title={t('pos.customItem')}>
           <span className="hide-md show-phone">{t('pos.customItemShort')}</span>
         </Button>

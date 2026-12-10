@@ -102,9 +102,9 @@ export function TablesPage() {
       </div>
 
       <div className="grid grid-3 mb-16">
-        <Stat label={t('tab.occupied')} value={`${busy.length}`} />
-        <Stat label={t('tab.available')} value={`${visible.length - busy.length}`} />
-        <Stat label={t('common.revenue')} value={money(revenue)} hint={t('tab.occupied')} />
+        <Stat icon="table" label={t('tab.occupied')} value={`${busy.length}`} />
+        <Stat icon="check" label={t('tab.available')} value={`${visible.length - busy.length}`} />
+        <Stat icon="wallet" label={t('common.revenue')} value={money(revenue)} hint={t('tab.occupied')} />
       </div>
 
       {tables.length === 0 ? (

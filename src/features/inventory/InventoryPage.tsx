@@ -110,14 +110,16 @@ export function InventoryPage() {
       </div>
 
       <div className="grid grid-4 mb-16">
-        <Stat label={t('inv.stockValue')} value={money(summary.totalValue)} />
-        <Stat label={t('common.revenue')} value={money(summary.totalRetail)} hint={t('inv.stockValue')} />
+        <Stat icon="warehouse" label={t('inv.stockValue')} value={money(summary.totalValue)} />
+        <Stat icon="wallet" label={t('common.revenue')} value={money(summary.totalRetail)} hint={t('inv.stockValue')} />
         <Stat
+          icon="alert"
           label={t('inv.lowStock')}
           value={String(summary.lowStock.length)}
           tone={summary.lowStock.length ? 'warn' : undefined}
         />
         <Stat
+          icon="box"
           label={t('inv.outOfStock')}
           value={String(summary.outOfStock.length)}
           tone={summary.outOfStock.length ? 'danger' : undefined}
@@ -188,6 +190,14 @@ export function InventoryPage() {
                               {formatQty(p.stock, lang)}
                             </span>
                             {dispUnit ? <span className="dim"> {dispUnit}</span> : null}
+                            <div className="stock-meter" aria-hidden="true">
+                              <span
+                                className={p.stock <= 0 ? 'danger' : low ? 'warn' : ''}
+                                style={{
+                                  width: `${Math.min(100, Math.max(0, (p.stock / Math.max(1, (p.minStock || 10) * 2)) * 100))}%`,
+                                }}
+                              />
+                            </div>
                           </td>
                           <td className="right num dim">{p.minStock || '—'}</td>
                           <td className="right num dim">{money(p.cost)}</td>

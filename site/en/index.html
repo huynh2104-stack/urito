@@ -51,7 +51,7 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <span class="hero-pill">MIT Open Source · Offline PWA · Zero Servers</span>
+            <span class="hero-pill">v0.8.1 · MIT Open Source · Offline PWA · Zero Servers</span>
             <h1><em>Sell simply.</em><br />Keep clear books.</h1>
             <p class="hero-lead">
               An offline-first POS running directly inside the shop browser. Sales, inventory, shifts, customers, and thermal receipts stay in local IndexedDB with zero hosting cost.
@@ -61,7 +61,7 @@
               <a class="btn btn-ghost-dark" href="https://github.com/huynh2104-stack/urito" rel="noopener">Developer Setup / GitHub</a>
             </div>
             <div class="hero-metrics">
-              <span>Initial JS <strong>137.3 KB</strong> (gzip)</span>
+              <span>Initial JS <strong>139.97 KB</strong> (gzip)</span>
               <span>100k-order boot <strong>340 ms</strong> (4x CPU)</span>
               <span>Subscription <strong>$0/mo</strong></span>
             </div>
@@ -71,6 +71,7 @@
             <div class="desktop-frame">
               <div class="browser-bar" aria-hidden="true">
                 <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <span class="browser-url">urito.app/#/pos</span>
               </div>
               <img
                 src="../screenshots/pos-desktop.png"
@@ -94,7 +95,6 @@
       <section id="demo" class="section">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Interactive Demo</div>
             <h2>Explore 3 pre-seeded shop scenarios</h2>
             <p>
               Demo mode runs inside an isolated <code>urito-demo</code> database so store data stays untouched. Reset any time from the top banner.
@@ -138,7 +138,6 @@
       <section id="features" class="section section-alt">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Product Showcase</div>
             <h2>From fast counter checkout to cross-border EC sync</h2>
             <p>Light and dark themes, keyboard-first navigation, and unified in-store + online inventory tracking.</p>
           </div>
@@ -197,7 +196,6 @@
       <section id="japan-tax" class="section">
         <div class="container split">
           <div>
-            <div class="section-kicker">Japan Tax & Invoice</div>
             <h2>Built-in Japan Qualified Invoice & Tax Compliance</h2>
             <p>
               All prices and taxes use strict integer minor-unit math with configurable floor, round-half-up, or ceiling rules.
@@ -221,7 +219,6 @@
       <section id="architecture" class="section section-alt">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Engineering & Benchmarks</div>
             <h2>Measured at 100,000 orders under 4x CPU throttling</h2>
             <p>Tested via headless Chromium CDP (<code>Emulation.setCPUThrottlingRate: 4</code>) across 3 scale tiers.</p>
           </div>
@@ -253,7 +250,7 @@
               <p>Strict install precaching without swallowed errors and user-confirmed updates when cart has items.</p>
             </div>
             <div class="card tech-card">
-              <span class="tech-stat">137.3 KB JS / 14.2 KB CSS</span>
+              <span class="tech-stat">139.97 KB JS / 17.22 KB CSS</span>
               <h3>Strict Size Budgets</h3>
               <p>Automated CI bundle budget checks keep initial JavaScript well under the 140 KB gzip ceiling.</p>
             </div>
@@ -309,7 +306,6 @@
       <section id="roadmap" class="section">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Roadmap</div>
             <h2>Three-stage feature roadmap</h2>
             <p>Driven directly from <code>src/features/registry.ts</code> and mirrored in the in-app status page.</p>
           </div>
@@ -344,7 +340,6 @@
       <section id="developers" class="section section-alt">
         <div class="container split">
           <div>
-            <div class="section-kicker">Open Source & Privacy</div>
             <h2>MIT Licensed · 100% Local Storage</h2>
             <p>
               Zero analytics, zero telemetry, zero external API calls. Data remains solely in the shop owner's browser IndexedDB and chosen backup folder.
@@ -356,7 +351,7 @@
           <div>
             <pre class="cli">npm install
 npm run dev            # Dev server
-npm test               # Vitest suite (112 tests)
+npm test               # Vitest suite (120 tests)
 npm run build          # Production PWA + SW
 npm run build:showcase # LP + /app bundle
 npm run build:netlify  # Netlify deployment zip</pre>
@@ -367,7 +362,7 @@ npm run build:netlify  # Netlify deployment zip</pre>
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <div><strong>Urito POS</strong> · MIT License · Local-first browser POS</div>
+        <div><strong>Urito POS v0.8.1</strong> · MIT License · Local-first browser POS</div>
         <div class="footer-links">
           <a href="../app/?demo=ja-retail#/pos">Open Demo</a>
           <a href="https://github.com/huynh2104-stack/urito" rel="noopener">GitHub</a>

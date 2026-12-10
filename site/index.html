@@ -51,7 +51,7 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <span class="hero-pill">MIT オープンソース · PWA · サーバー不要</span>
+            <span class="hero-pill">v0.8.1 · MIT オープンソース · PWA · サーバー不要</span>
             <h1><em>レジはシンプル。</em><br />帳簿ははっきり。</h1>
             <p class="hero-lead">
               Urito は小規模ショップ・カフェ・飲食店のための完全オフライン動作 POS です。
@@ -62,7 +62,7 @@
               <a class="btn btn-ghost-dark" href="https://github.com/huynh2104-stack/urito" rel="noopener">ローカル起動 / GitHub</a>
             </div>
             <div class="hero-metrics">
-              <span>初回JS <strong>137.3 KB</strong> (gzip)</span>
+              <span>初回JS <strong>139.97 KB</strong> (gzip)</span>
               <span>10万注文時起動 <strong>340 ms</strong> (4x CPU)</span>
               <span>月額費用 <strong>¥0</strong></span>
             </div>
@@ -72,6 +72,7 @@
             <div class="desktop-frame">
               <div class="browser-bar" aria-hidden="true">
                 <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <span class="browser-url">urito.app/#/pos</span>
               </div>
               <img
                 src="./screenshots/pos-desktop.png"
@@ -95,7 +96,6 @@
       <section id="demo" class="section">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Interactive Demo</div>
             <h2>3つの業種デモをそのまま体験</h2>
             <p>
               デモ環境は専用データベース（<code>urito-demo</code>）で隔離されているため、本番店舗データを汚さず何度でもリセットして試用できます。
@@ -139,7 +139,6 @@
       <section id="features" class="section section-alt">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Product Showcase</div>
             <h2>現場の会計から日次集計・越境EC連携まで</h2>
             <p>ライト・ダーク両テーマ対応。レジ操作を止めずに在庫・仕入・売上分析を一画面体系で運用できます。</p>
           </div>
@@ -198,7 +197,6 @@
       <section id="japan-tax" class="section">
         <div class="container split">
           <div>
-            <div class="section-kicker">Japan Tax & Invoice</div>
             <h2>日本のインボイス制度・軽減税率・領収書に対応</h2>
             <p>
               小売・飲食店向けに適格簡易請求書要件と端数処理（切捨て・四捨五入・切上げ）を整数演算エンジンに統合しています。
@@ -222,7 +220,6 @@
       <section id="architecture" class="section section-alt">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Engineering & Benchmarks</div>
             <h2>10万件規模・低スペック端末を前提にした設計</h2>
             <p>
               全項目を Chrome CDP（CPU 4倍スロットリング・<code>Emulation.setCPUThrottlingRate: 4</code>）上で実測しています。
@@ -256,7 +253,7 @@
               <p>インストール失敗を隠蔽せず、会計中の突然のリロードを防止。未会計カートがある場合は確認後に再読込。</p>
             </div>
             <div class="card tech-card">
-              <span class="tech-stat">137.3 KB JS / 14.2 KB CSS</span>
+              <span class="tech-stat">139.97 KB JS / 17.22 KB CSS</span>
               <h3>予算強制バンドル設計</h3>
               <p>React.lazy 20 画面分割・日本語既定同梱・VI フォント動的読込により初期ロード予算（140 KB）内を維持。</p>
             </div>
@@ -312,7 +309,6 @@
       <section id="roadmap" class="section">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Roadmap</div>
             <h2>開発ロードマップ（3フェーズ）</h2>
             <p>機能台帳（<code>src/features/registry.ts</code>）を単一ソースとしてアプリ内「開発状況」画面と同期しています。</p>
           </div>
@@ -347,7 +343,6 @@
       <section id="developers" class="section section-alt">
         <div class="container split">
           <div>
-            <div class="section-kicker">Open Source & Privacy</div>
             <h2>MIT ライセンス・データ完全ローカル保証</h2>
             <p>
               外部サーバー・トラッキング SDK・認証クラウドを一切含みません。すべての売上データ・顧客情報・商品画像は店主の端末内 IndexedDB とユーザー選択フォルダのみに保存されます。
@@ -359,7 +354,7 @@
           <div>
             <pre class="cli">npm install
 npm run dev            # ローカル開発起動
-npm test               # Vitest 全テスト (112件)
+npm test               # Vitest 全テスト (120件)
 npm run build          # PWA ビルド + SW 生成
 npm run build:showcase # LP + /app 統合生成
 npm run build:netlify  # Netlify 手動デプロイ用 ZIP</pre>
@@ -371,7 +366,7 @@ npm run build:netlify  # Netlify 手動デプロイ用 ZIP</pre>
     <footer class="site-footer">
       <div class="container footer-inner">
         <div>
-          <strong>Urito POS</strong> · MIT License · Zero-server offline PWA POS
+          <strong>Urito POS v0.8.1</strong> · MIT License · Zero-server offline PWA POS
         </div>
         <div class="footer-links">
           <a href="./app/?demo=ja-retail#/pos">デモを開く</a>

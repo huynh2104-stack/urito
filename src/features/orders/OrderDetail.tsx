@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Button, Checkbox, Field, Input, Modal, Select } from '@/components/ui';
+import { PinVerifyModal } from '@/components/PinVerifyModal';
 import { formatDateTime } from '@/core/date';
+import { hasPin } from '@/core/pin';
 import { formatQty } from '@/core/money';
 import { orderTaxLinesForDisplay } from '@/core/tax';
 import { db } from '@/db/db';
 import { useLiveQuery } from '@/lib/useLiveQuery';
+import { recordAudit } from '@/services/auditLog';
 import { useApp, useCan, useMoney, useT } from '@/store/app';
 import { toast } from '@/store/ui';
 import { printDocument } from '@/print/PrintHost';
 import { localizeOrderForPrint, Receipt } from '@/print/Receipt';
 import { RyoshushoModal } from '@/print/Ryoshusho';
 import { refundAmountFor, refundOrder, voidOrder } from '@/services/orders';
-import type { Lang, ModifierOption, Order, PayMethod, Product } from '@/db/types';
+import type { Lang, ModifierOption, Order, PayMethod, Product, User } from '@/db/types';
 import { localizedName, type TranslationKey } from '@/i18n';
 
 const METHOD_KEY: Record<PayMethod, TranslationKey> = {
@@ -36,13 +39,20 @@ export function OrderDetail({
   const t = useT();
   const money = useMoney();
   const lang = useApp((s) => s.settings.lang);
+  const requirePinSensitive = useApp((s) => s.settings.requirePinSensitive);
   const user = useApp((s) => s.user);
+  const users = useApp((s) => s.users);
   const shift = useApp((s) => s.shift);
   const canVoid = useCan('voidOrder');
   const canRefund = useCan('refund');
+  const needsPinGuard = Boolean(
+    requirePinSensitive &&
+      ((user && hasPin(user)) || users.some((u) => (u.role === 'owner' || u.role === 'manager') && hasPin(u))),
+  );
 
   const [showVoid, setShowVoid] = useState(false);
   const [voidReason, setVoidReason] = useState('');
+  const [pinFor, setPinFor] = useState<'void' | 'refund' | null>(null);
   const [showRefund, setShowRefund] = useState(false);
   const [showRyoshu, setShowRyoshu] = useState(false);
   const [receiptLang, setReceiptLang] = useState<Lang>(() => lang);
@@ -78,11 +88,21 @@ export function OrderDetail({
     if (fresh) onChanged(fresh);
   };
 
-  const doVoid = async () => {
-    await voidOrder(order, voidReason.trim(), user, shift?.id ?? null);
+  const executeVoid = async (actor: User | null) => {
+    await voidOrder(order, voidReason.trim(), actor, shift?.id ?? null);
+    await recordAudit('order.void', actor ? { id: actor.id, name: actor.name } : null, order.code);
     toast.success(t('orders.statusVoid'));
     setShowVoid(false);
     await reload();
+  };
+
+  const doVoid = async () => {
+    if (needsPinGuard) {
+      setShowVoid(false);
+      setPinFor('void');
+      return;
+    }
+    await executeVoid(user);
   };
 
   return (
@@ -217,7 +237,10 @@ export function OrderDetail({
         )}
         <span className="grow" />
         {canRefund && order.status === 'paid' && (
-          <Button icon="refresh" onClick={() => setShowRefund(true)}>
+          <Button
+            icon="refresh"
+            onClick={() => (needsPinGuard ? setPinFor('refund') : setShowRefund(true))}
+          >
             {t('orders.refund')}
           </Button>
         )}
@@ -260,6 +283,16 @@ export function OrderDetail({
         />
       )}
       {showRyoshu && <RyoshushoModal order={order} onClose={() => setShowRyoshu(false)} />}
+      <PinVerifyModal
+        open={pinFor !== null}
+        title={t('sec.verifyTitle')}
+        hint={pinFor === 'void' ? `${t('orders.void')}: ${order.code}` : `${t('orders.refund')}: ${order.code}`}
+        onClose={() => setPinFor(null)}
+        onVerified={async (verifier) => {
+          if (pinFor === 'void') await executeVoid(verifier);
+          else if (pinFor === 'refund') setShowRefund(true);
+        }}
+      />
     </div>
   );
 }
@@ -329,6 +362,11 @@ function RefundModal({
     setBusy(true);
     try {
       const amount = await refundOrder({ order, lines: picked, reason, method, restock, user, shiftId: shift?.id ?? null });
+      await recordAudit(
+        'order.refund',
+        user ? { id: user.id, name: user.name } : null,
+        `${order.code} ${money(amount)}`,
+      );
       toast.success(t('orders.refundDone', { amount: money(amount) }));
       onDone();
     } finally {

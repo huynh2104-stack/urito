@@ -1,7 +1,7 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { SeriesPoint } from '@/services/reports';
 
-/* 自作の軽量 SVG チャート（外部チャートライブラリを同梱せず CSS テーマトークンでダークモードに自動追従する）。 */
+/* 自作の軽量インタラクティブチャート（外部チャートライブラリを同梱せず CSS テーマトークンでダークモードに自動追従する）。 */
 
 export function BarChart({
   data,
@@ -16,70 +16,72 @@ export function BarChart({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = useMemo(() => Math.max(1, ...data.map((d) => d.value)), [data]);
-  const padTop = 18;
-  const padBottom = 22;
-  const plot = height - padTop - padBottom;
-  const step = 100 / Math.max(1, data.length);
-  const barW = Math.min(step * 0.56, 8);
-  const gid = useId().replace(/:/g, '');
+  const peakIdx = useMemo(() => {
+    let best = -1;
+    let bestVal = 0;
+    data.forEach((d, i) => {
+      if (d.value > bestVal) {
+        bestVal = d.value;
+        best = i;
+      }
+    });
+    return best;
+  }, [data]);
+  const plotH = Math.max(120, height - 28);
+  const isCustomColor = color !== 'var(--c-brand)';
 
   return (
-    <div style={{ position: 'relative' }}>
-      <svg className="chart" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ height }}>
-        <defs>
-          <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#5b7bff" />
-            <stop offset="1" stopColor="#2947d4" />
-          </linearGradient>
-        </defs>
-        {[0, 0.5, 1].map((f) => (
-          <line
-            key={f}
-            className="chart-grid-line"
-            x1="0"
-            x2="100"
-            y1={padTop + plot * f}
-            y2={padTop + plot * f}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        {data.map((d, i) => {
-          const h = (d.value / max) * plot;
-          const x = step * i + step / 2 - barW / 2;
-          return (
-            <rect
-              key={d.key}
-              className="chart-bar"
-              x={x}
-              y={padTop + plot - h}
-              width={barW}
-              height={Math.max(h, d.value > 0 ? 1.5 : 0)}
-              rx="1.6"
-              fill={hover === i ? 'var(--c-brand-hover)' : color === 'var(--c-brand)' ? `url(#${gid})` : color}
-              opacity={hover === null || hover === i ? 1 : 0.5}
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-            />
-          );
-        })}
-      </svg>
-      <div className="row between tiny dim" style={{ marginTop: -14 }}>
-        {data.map((d, i) => (
-          <span
-            key={d.key}
-            style={{
-              flex: 1,
-              textAlign: 'center',
-              fontWeight: hover === i ? 700 : 400,
-              color: hover === i ? 'var(--c-text)' : undefined,
-            }}
-          >
-            {data.length > 16 && i % 2 ? '' : d.label}
-          </span>
-        ))}
+    <div className="barchart">
+      <div className="barchart-y" aria-hidden="true">
+        <span>{format(max)}</span>
+        <span>{format(Math.round(max / 2))}</span>
+        <span>{format(0)}</span>
       </div>
-      <div className="small strong center" style={{ minHeight: 20, marginTop: 4 }}>
-        {hover !== null ? `${data[hover].label} — ${format(data[hover].value)}` : ''}
+      <div className="barchart-plot">
+        <div className="barchart-bars" style={{ height: plotH }}>
+          <div className="barchart-guides" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          {data.map((d, i) => {
+            const pct = d.value > 0 ? Math.max(2, (d.value / max) * 100) : 0;
+            const isActive = hover === i;
+            const dimmed = hover !== null && hover !== i;
+            return (
+              <button
+                key={d.key}
+                type="button"
+                className={`barchart-col ${isActive ? 'active' : ''} ${dimmed ? 'dimmed' : ''}`}
+                aria-label={`${d.label}: ${format(d.value)}`}
+                onMouseEnter={() => setHover(i)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(i)}
+                onBlur={() => setHover(null)}
+              >
+                {isActive && (
+                  <div className="barchart-tip">
+                    {d.label} · {format(d.value)}
+                  </div>
+                )}
+                <div
+                  className={`barchart-bar ${i === peakIdx && d.value > 0 ? 'is-peak' : ''}`}
+                  style={{
+                    height: `${pct}%`,
+                    background: isCustomColor ? color : undefined,
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
+        <div className="barchart-x">
+          {data.map((d, i) => (
+            <span key={d.key} className={hover === i ? 'active' : ''}>
+              {data.length > 16 && i % 2 ? '' : d.label}
+            </span>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -91,6 +93,7 @@ export interface HBarRow {
   value: number;
   meta?: string;
   color?: string;
+  thumb?: ReactNode;
 }
 
 export function HBarList({
@@ -107,21 +110,24 @@ export function HBarList({
   return (
     <div className="col gap-12">
       {rows.map((r) => (
-        <div key={r.key}>
-          <div className="row between small" style={{ marginBottom: 4 }}>
-            <span className="truncate" style={{ maxWidth: '62%' }}>
-              {r.label}
-            </span>
-            <span className="num strong">
-              {format(r.value)}
-              {r.meta ? <span className="dim" style={{ fontWeight: 400 }}> · {r.meta}</span> : null}
-            </span>
-          </div>
-          <div className="bar-track">
-            <div
-              className="bar-fill"
-              style={{ width: `${(r.value / max) * 100}%`, background: r.color ?? 'var(--c-brand)' }}
-            />
+        <div key={r.key} className="row gap-10" style={{ alignItems: 'center' }}>
+          {r.thumb}
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="row between small" style={{ marginBottom: 4 }}>
+              <span className="truncate" style={{ maxWidth: '62%' }}>
+                {r.label}
+              </span>
+              <span className="num strong">
+                {format(r.value)}
+                {r.meta ? <span className="dim" style={{ fontWeight: 400 }}> · {r.meta}</span> : null}
+              </span>
+            </div>
+            <div className="bar-track">
+              <div
+                className="bar-fill"
+                style={{ width: `${(r.value / max) * 100}%`, background: r.color ?? 'var(--c-brand)' }}
+              />
+            </div>
           </div>
         </div>
       ))}
@@ -131,7 +137,7 @@ export function HBarList({
 
 export function DonutChart({
   slices,
-  size = 148,
+  size = 152,
   centerLabel,
   centerValue,
 }: {
@@ -140,10 +146,14 @@ export function DonutChart({
   centerLabel?: string;
   centerValue?: string;
 }) {
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const total = slices.reduce((s, x) => s + x.value, 0);
   const radius = 60;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
+  const activeSlice = activeKey ? slices.find((s) => s.key === activeKey) : undefined;
+  const displayVal = activeSlice && total ? `${((activeSlice.value / total) * 100).toFixed(0)}%` : centerValue;
+  const displayLabel = activeSlice ? activeSlice.label : centerLabel;
 
   return (
     <div className="row gap-16 wrap">
@@ -153,41 +163,55 @@ export function DonutChart({
           {total > 0 &&
             slices.map((s) => {
               const len = (s.value / total) * circumference;
+              const isAct = activeKey === s.key;
+              const dimmed = activeKey !== null && !isAct;
               const el = (
                 <circle
                   key={s.key}
                   r={radius}
                   fill="none"
                   stroke={s.color}
-                  strokeWidth="22"
+                  strokeWidth={isAct ? 26 : 22}
                   strokeDasharray={`${len} ${circumference - len}`}
                   strokeDashoffset={-offset}
+                  opacity={dimmed ? 0.42 : 1}
+                  style={{ transition: 'stroke-width 0.14s ease-out, opacity 0.14s ease-out', cursor: 'pointer' }}
+                  onMouseEnter={() => setActiveKey(s.key)}
+                  onMouseLeave={() => setActiveKey(null)}
                 />
               );
               offset += len;
               return el;
             })}
         </g>
-        {centerValue && (
+        {displayVal && (
           <>
             <text x="80" y="76" textAnchor="middle" fontSize="15" fontWeight="700" fill="var(--c-text)">
-              {centerValue}
+              {displayVal}
             </text>
             <text x="80" y="94" textAnchor="middle" fontSize="10" fill="var(--c-text-3)">
-              {centerLabel}
+              {displayLabel}
             </text>
           </>
         )}
       </svg>
       <div className="col gap-4 grow">
         {slices.map((s) => (
-          <div key={s.key} className="row between small">
+          <button
+            key={s.key}
+            type="button"
+            className={`donut-row row between small ${activeKey === s.key ? 'active' : ''}`}
+            onMouseEnter={() => setActiveKey(s.key)}
+            onMouseLeave={() => setActiveKey(null)}
+            onFocus={() => setActiveKey(s.key)}
+            onBlur={() => setActiveKey(null)}
+          >
             <span className="row gap-4">
               <span className="color-dot" style={{ background: s.color }} />
               {s.label}
             </span>
             <span className="num muted">{total ? ((s.value / total) * 100).toFixed(0) : 0}%</span>
-          </div>
+          </button>
         ))}
       </div>
     </div>

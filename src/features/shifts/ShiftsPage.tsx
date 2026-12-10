@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { Button, EmptyState, Field, Input, Modal, MoneyInput, Stat, Textarea } from '@/components/ui';
+import { PinVerifyModal } from '@/components/PinVerifyModal';
 import { db } from '@/db/db';
 import { useLiveQuery } from '@/lib/useLiveQuery';
 import { useNow } from '@/lib/useNow';
 import { formatDateTime, formatDuration, formatTime } from '@/core/date';
+import { hasPin } from '@/core/pin';
+import { recordAudit } from '@/services/auditLog';
 import { useApp, useMoney, useT } from '@/store/app';
 import { toast } from '@/store/ui';
 import { addCashMovement, closeShift, loadShiftData, openShift } from '@/services/shifts';
 import { printDocument } from '@/print/PrintHost';
 import { ShiftReceipt } from '@/print/ShiftReceipt';
 import { navigate, useRoute } from '@/router';
-import type { Shift } from '@/db/types';
+import type { Shift, User } from '@/db/types';
 
 export function ShiftsPage() {
   const t = useT();
@@ -24,6 +27,11 @@ export function ShiftsPage() {
   const [showClose, setShowClose] = useState(false);
   const [handoverMode, setHandoverMode] = useState(false);
   const [cashDialog, setCashDialog] = useState<'in' | 'out' | null>(null);
+  const [pendingCashOut, setPendingCashOut] = useState<{ amount: number; reason: string } | null>(null);
+  const needsPinGuard = Boolean(
+    settings.requirePinSensitive &&
+      ((user && hasPin(user)) || users.some((u) => (u.role === 'owner' || u.role === 'manager') && hasPin(u))),
+  );
 
   const history = useLiveQuery(
     async () => (await db.shifts.toArray()).sort((a, b) => b.openedAt - a.openedAt),
@@ -64,11 +72,28 @@ export function ShiftsPage() {
     }
   };
 
-  const addCash = async (type: 'in' | 'out', amount: number, reason: string) => {
+  const executeCash = async (type: 'in' | 'out', amount: number, reason: string, actor: User | null) => {
     if (!shift || amount <= 0) return;
-    await addCashMovement(shift, type, amount, reason, '', user);
+    await addCashMovement(shift, type, amount, reason, '', actor);
+    if (type === 'out') {
+      await recordAudit(
+        'shift.cash_out',
+        actor ? { id: actor.id, name: actor.name } : null,
+        `${money(amount)}${reason ? ` ${reason}` : ''}`,
+      );
+    }
     setCashDialog(null);
     toast.success(t('common.saved'));
+  };
+
+  const addCash = async (type: 'in' | 'out', amount: number, reason: string) => {
+    if (!shift || amount <= 0) return;
+    if (type === 'out' && needsPinGuard) {
+      setCashDialog(null);
+      setPendingCashOut({ amount, reason });
+      return;
+    }
+    await executeCash(type, amount, reason, user);
   };
 
   return (
@@ -259,6 +284,15 @@ export function ShiftsPage() {
           onSubmit={(amount, reason) => void addCash(cashDialog, amount, reason)}
         />
       )}
+      <PinVerifyModal
+        open={pendingCashOut !== null}
+        title={t('sec.verifyTitle')}
+        hint={pendingCashOut ? `${t('shift.cashOut')}: ${money(pendingCashOut.amount)}` : undefined}
+        onClose={() => setPendingCashOut(null)}
+        onVerified={async (verifier) => {
+          if (pendingCashOut) await executeCash('out', pendingCashOut.amount, pendingCashOut.reason, verifier);
+        }}
+      />
     </div>
   );
 }

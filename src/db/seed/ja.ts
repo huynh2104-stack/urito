@@ -645,6 +645,7 @@ export const JA_CATALOG: MarketCatalog = {
         fav: true,
         taxCategory: 'reduced',
         barcode: jan20(106),
+        image: './samples/ja/c06-cream-soda.webp',
       },
       {
         name: '紅茶（ポット）',
@@ -657,6 +658,7 @@ export const JA_CATALOG: MarketCatalog = {
         unitI18n: U.pot,
         taxCategory: 'reduced',
         barcode: jan20(107),
+        image: './samples/ja/c07-pot-tea.webp',
       },
       {
         name: '自家製プリン',
@@ -672,6 +674,7 @@ export const JA_CATALOG: MarketCatalog = {
         fav: true,
         taxCategory: 'reduced',
         barcode: jan20(108),
+        image: './samples/ja/c08-pudding.webp',
       },
       {
         name: 'ベイクドチーズケーキ',
@@ -686,6 +689,7 @@ export const JA_CATALOG: MarketCatalog = {
         minStock: 4,
         taxCategory: 'reduced',
         barcode: jan20(109),
+        image: './samples/ja/c09-cheesecake.webp',
       },
       {
         name: 'たまごサンド',
@@ -700,6 +704,7 @@ export const JA_CATALOG: MarketCatalog = {
         minStock: 6,
         taxCategory: 'reduced',
         barcode: jan20(110),
+        image: './samples/ja/c10-egg-sandwich.webp',
       },
       {
         name: 'ナポリタン',
@@ -713,6 +718,7 @@ export const JA_CATALOG: MarketCatalog = {
         fav: true,
         taxCategory: 'reduced',
         barcode: jan20(111),
+        image: './samples/ja/c11-napolitan.webp',
       },
       {
         name: 'モーニングセット',
@@ -725,6 +731,7 @@ export const JA_CATALOG: MarketCatalog = {
         unitI18n: U.set,
         taxCategory: 'reduced',
         barcode: jan20(112),
+        image: './samples/ja/c12-morning-set.webp',
       },
     ],
   },
@@ -772,6 +779,7 @@ export const JA_CATALOG: MarketCatalog = {
         fav: true,
         taxCategory: 'reduced',
         barcode: jan20(201),
+        image: './samples/ja/s01-shogayaki-teishoku.webp',
       },
       {
         name: '鶏の唐揚げ定食',
@@ -786,6 +794,7 @@ export const JA_CATALOG: MarketCatalog = {
         fav: true,
         taxCategory: 'reduced',
         barcode: jan20(202),
+        image: './samples/ja/s02-karaage-teishoku.webp',
       },
       {
         name: '鯖の味噌煮定食',
@@ -799,6 +808,7 @@ export const JA_CATALOG: MarketCatalog = {
         mods: [0],
         taxCategory: 'reduced',
         barcode: jan20(203),
+        image: './samples/ja/s03-saba-miso-teishoku.webp',
       },
       {
         name: 'とんかつ定食',
@@ -813,6 +823,7 @@ export const JA_CATALOG: MarketCatalog = {
         fav: true,
         taxCategory: 'reduced',
         barcode: jan20(204),
+        image: './samples/ja/s04-tonkatsu-teishoku.webp',
       },
       {
         name: 'カツカレー',
@@ -840,6 +851,7 @@ export const JA_CATALOG: MarketCatalog = {
         mods: [0],
         taxCategory: 'reduced',
         barcode: jan20(206),
+        image: './samples/ja/s06-oyakodon.webp',
       },
       {
         name: 'かけうどん',
